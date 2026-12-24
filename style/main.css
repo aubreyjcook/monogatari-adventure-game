@@ -106,6 +106,26 @@ button:hover {
 
 }
 
+/* Place the game's choices at the upper left of the quick menu bar, in the
+   bottom part of the screen */
+[data-screen="game"] choice-container {
+  top: auto;
+  left: 1rem;
+  bottom: 1rem;
+  transform: none;
+  justify-content: flex-start;
+  width: auto;
+  max-height: 40%;
+}
+
+/* On larger screens the quick menu bar sits at the bottom, so the choices
+   sit just above it */
+@media screen and (min-width: 37.56255em) {
+  [data-screen="game"] choice-container {
+    bottom: calc(var(--quick-menu-height) + 1rem);
+  }
+}
+
 /* Text Box styling */
 [data-component="text-box"] {
 
