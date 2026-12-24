@@ -51,37 +51,34 @@ monogatari.characters({
 });
 
 monogatari.script({
-  // The game starts here: the player begins in the green room.
   'Start': [
-    'jump GreenRoom',
+    'jump StartRoom',
   ],
 
-  // The green room: the player can go to the blue room.
-  'GreenRoom': [
-    'show scene #4caf50 with fadeIn',
-    'You are in the green room.',
+  'StartRoom': [
+    'show scene #000000 with fadeIn',
+    'You wake up in a black room.',
     {
       'Choice': {
-        'Dialog': 'Where do you want to go?',
-        'Blue': {
-          'Text': 'Go to the blue room',
-          'Do': 'jump BlueRoom',
-        },
+      'Dialog':'What do you want to do?',
+      'Remember': {
+        'Text': 'Try to remember how you got here.',
+        'Do': 'jump Remember',
       },
     },
+  },
   ],
 
-  // The blue room: the player can go back to the green room.
-  'BlueRoom': [
-    'show scene #2196f3 with fadeIn',
-    'You are in the blue room.',
+   'Remember': [
+    'show scene #000000 with fadeIn',
+    '...You can\'t remember anything...',
     {
       'Choice': {
-        'Dialog': 'Where do you want to go?',
-        'Green': {
-          'Text': 'Go back to the green room',
-          'Do': 'jump GreenRoom',
-        },
+        'Dialog': 'What do you want to do?',
+        'Remember': {
+        'Text': 'Try to remember how you got here.',
+        'Do': 'jump Remember',
+      },
       },
     },
   ],
