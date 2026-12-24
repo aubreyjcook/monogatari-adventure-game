@@ -10,7 +10,6 @@ const INCLUDE = [
   'engine/LICENSE',
   'js',
   'style',
-  'favicon.ico',
   'manifest.json',
   'service-worker.js',
 ];

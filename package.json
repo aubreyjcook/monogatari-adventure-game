@@ -18,8 +18,7 @@
     "win": {
       "target": [
         "nsis"
-      ],
-      "icon": "assets/icons/icon.ico"
+      ]
     },
     "mac": {
       "category": "public.app-category.games",
@@ -27,7 +26,6 @@
         "zip"
       ],
       "type": "distribution",
-      "icon": "assets/icons/icon.icns",
       "entitlements": "engine/electron/entitlements.mac.plist",
       "entitlementsInherit": "engine/electron/entitlements.mac.plist",
       "hardenedRuntime": true,
@@ -38,12 +36,10 @@
       "target": [
         "AppImage"
       ],
-      "icon": "assets/icons/512x512.png",
       "syncDesktopName": true,
       "synopsis": "A small synopsis of your game",
       "description": "A more detailed description of your game"
     },
-    "icon": "assets/icons/512x512.png",
     "afterSign": "engine/electron/notarize.js"
   },
   "description": "A description of your game",

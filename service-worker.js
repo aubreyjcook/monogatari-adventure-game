@@ -38,24 +38,6 @@ const FILES = [
   'js/storage.js',
   'js/script.js',
   'js/main.js',
-
-  // App Images
-  'favicon.ico',
-  'assets/icons/icon_48x48.png',
-  'assets/icons/icon_60x60.png',
-  'assets/icons/icon_70x70.png',
-  'assets/icons/icon_76x76.png',
-  'assets/icons/icon_96x96.png',
-  'assets/icons/icon_120x120.png',
-  'assets/icons/icon_128x128.png',
-  'assets/icons/icon_150x150.png',
-  'assets/icons/icon_152x152.png',
-  'assets/icons/icon_167x167.png',
-  'assets/icons/icon_180x180.png',
-  'assets/icons/icon_192x192.png',
-  'assets/icons/icon_310x150.png',
-  'assets/icons/icon_310x310.png',
-  'assets/icons/icon_512x512.png',
 ];
 
 // Monogatari 2.8 and earlier kept every game with the same name on a site in

@@ -56,8 +56,8 @@ const createWindow = () => {
     // Full Screen options
     fullscreenable: true,
 
-    // Set an icon for the window
-    icon: path.join(appRoot, '/assets/icons/icon_128x128.png'),
+    // Set an icon for the window (replace with your own, e.g. a 128x128 PNG)
+    // icon: path.join(appRoot, '/assets/icons/icon_128x128.png'),
 
     webPreferences: {
       nodeIntegration: false,
