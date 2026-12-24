@@ -2,37 +2,11 @@
 
 // Define the messages used in the game.
 monogatari.action('message').messages({
-  'Help': {
-    title: 'Help',
-    subtitle: 'Some useful Links',
-    body: `
-      <p><a href='https://monogatari.io/v2/'>Documentation</a> - Everything you need to know.</p>
-      <p><a href='https://monogatari.io/demo/'>Demo</a> - A simple Demo.</p>
-    `,
-  },
+
 });
 
 // Define the notifications used in the game
 monogatari.action('notification').notifications({
-  'Welcome': {
-    title: 'Welcome',
-    body: 'This is the Monogatari VN Engine',
-    icon: '',
-  },
-});
-
-// Define the Particles JS Configurations used in the game
-monogatari.action('particles').particles({
-
-});
-
-// Define the canvas objects used in the game
-monogatari.action('canvas').objects({
-
-});
-
-// Credits of the people involved in the creation of this awesome game
-monogatari.configuration('credits', {
 
 });
 
@@ -73,72 +47,42 @@ monogatari.assets('scenes', {
 
 // Define the Characters
 monogatari.characters({
-  'y': {
-    name: 'Yui',
-    color: '#5bcaff',
-  },
+
 });
 
 monogatari.script({
-  // The game starts here.
+  // The game starts here: the player begins in the green room.
   'Start': [
-    'show scene #f7f6f6 with fadeIn',
-    'show notification Welcome',
-    {
-      'Input': {
-        'Text': 'What is your name?',
-        'Validation': (input) => {
-          return input.trim().length > 0;
-        },
-        'Save': function(input) {
-          this.storage({
-            player: {
-              name: input,
-            },
-          });
-          return true;
-        },
-        'Revert': function() {
-          this.storage({
-            player: {
-              name: '',
-            },
-          });
-        },
-        'Warning': 'You must enter a name!',
-      },
-    },
-    'y Hi {{player.name}} Welcome to Monogatari!',
+    'jump GreenRoom',
+  ],
+
+  // The green room: the player can go to the blue room.
+  'GreenRoom': [
+    'show scene #4caf50 with fadeIn',
+    'You are in the green room.',
     {
       'Choice': {
-        'Dialog': 'y Have you already read some documentation?',
-        'Yes': {
-          'Text': 'Yes',
-          'Do': 'jump Yes',
-        },
-        'No': {
-          'Text': 'No',
-          'Do': 'jump No',
+        'Dialog': 'Where do you want to go?',
+        'Blue': {
+          'Text': 'Go to the blue room',
+          'Do': 'jump BlueRoom',
         },
       },
     },
   ],
 
-  'Yes': [
-    'y Thats awesome!',
-    'y Then you are ready to go ahead and create an amazing Game!',
-    'y I can’t wait to see what story you’ll tell!',
-    'end',
-  ],
-
-  'No': [
-
-    'y You can do it now.',
-
-    'show message Help',
-
-    'y Go ahead and create an amazing Game!',
-    'y I can’t wait to see what story you’ll tell!',
-    'end',
+  // The blue room: the player can go back to the green room.
+  'BlueRoom': [
+    'show scene #2196f3 with fadeIn',
+    'You are in the blue room.',
+    {
+      'Choice': {
+        'Dialog': 'Where do you want to go?',
+        'Green': {
+          'Text': 'Go back to the green room',
+          'Do': 'jump GreenRoom',
+        },
+      },
+    },
   ],
 });
