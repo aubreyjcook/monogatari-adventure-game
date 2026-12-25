@@ -1,0 +1,10 @@
+# AdSense sellers declaration (ads.txt)
+#
+# Required by Google AdSense: every site showing ads must publish this file at
+# the root of its domain (https://your-site.com/ads.txt).
+#
+# Replace the placeholder publisher id (pub-XXXXXXXXXXXXXXXX) with your real
+# AdSense publisher id — the same one used in js/main.js (AD_CLIENT).
+#
+# Line format: <ad system domain>, <publisher account id>, <account type>, <certification id>
+google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0

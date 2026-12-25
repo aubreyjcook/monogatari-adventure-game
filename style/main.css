@@ -574,3 +574,58 @@ input[type=range]::-ms-fill-upper {
 @media screen and (min-width: 500em) {
 
 }
+
+/* Google AdSense placeholders: small, quiet, and out of the story's way */
+.ad-placeholder {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(20rem, 92%);
+  max-height: 6rem;
+  overflow: hidden;
+}
+
+/* Main menu: a small ad below the centered menu buttons */
+[data-screen="main"] .ad-placeholder {
+  bottom: 1.5rem;
+}
+
+/* Game screen: the ad only shows from 601px up, where it sits bottom-center
+   just above the quick menu bar and away from the choices and HUD */
+[data-screen="game"] .ad-placeholder {
+  display: none;
+}
+
+@media screen and (min-width: 37.56255em) {
+  [data-screen="game"] .ad-placeholder {
+    display: block;
+    bottom: calc(var(--quick-menu-height) + 0.75rem);
+    z-index: 10;
+  }
+}
+
+.ad-placeholder.hidden {
+  display: none;
+}
+
+/* Contact and privacy policy links on the main menu */
+[data-screen="main"] [data-legal] {
+  position: absolute;
+  top: 0.5rem;
+  left: 1rem;
+  z-index: 12;
+  display: flex;
+  gap: 1rem;
+  font-size: 0.85rem;
+}
+
+[data-screen="main"] [data-legal] a {
+  color: #fff;
+  opacity: 0.75;
+  text-decoration: none;
+}
+
+[data-screen="main"] [data-legal] a:hover {
+  opacity: 1;
+  text-decoration: underline;
+}

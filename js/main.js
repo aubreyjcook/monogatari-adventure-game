@@ -750,6 +750,87 @@ monogatari.reader = {
   isOpen: () => readerState !== null,
 };
 
+// ---------------------------------------------------------------------------
+// Ads
+// ---------------------------------------------------------------------------
+// Google AdSense placeholders. The publisher id is defined once here; replace
+// it with your own (ca-pub-...). The loader script is injected only in the web
+// build: the desktop app removes the placeholders and never requests ads. The
+// slots themselves are small and sit out of the story's way (see index.html
+// and style/main.css).
+
+// TODO: Replace with your AdSense publisher id.
+const AD_CLIENT = 'ca-pub-XXXXXXXXXXXXXXXX';
+
+// Whether the game is running inside the desktop app (Electron/Electrobun).
+const isDesktopApp = () => typeof navigator !== 'undefined' && /Electron|electrobun/i.test(navigator.userAgent);
+
+// Loads the AdSense script (once) and asks it to fill every placeholder.
+const setupAds = () => {
+  const placeholders = document.querySelectorAll('[data-ad-placeholder]');
+
+  if (isDesktopApp()) {
+    placeholders.forEach((placeholder) => placeholder.remove());
+    return;
+  }
+
+  if (!document.querySelector('script[data-adsense]')) {
+    const script = document.createElement('script');
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${AD_CLIENT}`;
+    script.setAttribute('data-adsense', '');
+    document.head.appendChild(script);
+  }
+
+  placeholders.forEach((placeholder) => {
+    const slot = placeholder.querySelector('ins.adsbygoogle');
+
+    if (!slot) {
+      return;
+    }
+
+    slot.setAttribute('data-ad-client', AD_CLIENT);
+
+    try {
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    } catch (error) {
+      // A failing ad must never break the game.
+      monogatari.debug.log('AdSense push failed:', error);
+    }
+  });
+};
+
+// The ads API the rest of the game can use.
+monogatari.ads = {
+  setup: setupAds,
+
+  // Hides or shows the in-game ad placeholder.
+  hideGameAd: () => document.getElementById('ad-game')?.classList.add('hidden'),
+  showGameAd: () => document.getElementById('ad-game')?.classList.remove('hidden'),
+};
+
+// ---------------------------------------------------------------------------
+// Legal links
+// ---------------------------------------------------------------------------
+// Small, quiet links to the contact and privacy policy pages on the main menu.
+
+const setupLegalLinks = () => {
+  const screen = document.querySelector('[data-screen="main"]');
+
+  if (!screen || screen.querySelector('[data-legal]')) {
+    return;
+  }
+
+  const links = document.createElement('div');
+  links.setAttribute('data-legal', '');
+  links.innerHTML = `
+    <a href="./contact.html">Contact</a>
+    <a href="./privacy.html">Privacy Policy</a>
+  `;
+  screen.appendChild(links);
+};
+
 $_ready(() => {
   // 2. Inside the $_ready function:
 
@@ -811,5 +892,11 @@ $_ready(() => {
 
     // A new game starts with the reader closed.
     closeReader();
+
+    // Set up the ad placeholders (web build only).
+    setupAds();
+
+    // Add the contact and privacy policy links to the main menu.
+    setupLegalLinks();
   });
 });

@@ -12,6 +12,9 @@ const INCLUDE = [
   'style',
   'manifest.json',
   'service-worker.js',
+  'contact.html',
+  'privacy.html',
+  'ads.txt',
 ];
 
 // Clean output directory

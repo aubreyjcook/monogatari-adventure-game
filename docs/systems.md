@@ -4,6 +4,10 @@ This document describes every custom system added to the game so far, where each
 one lives, and — most importantly — how to modify the inventory and spell
 systems to add new items and spells.
 
+> Ads, Google AdSense, Netlify analytics, legal pages and deployment
+> configuration are documented separately in
+> [monetization-and-analytics.md](monetization-and-analytics.md).
+
 ## File map
 
 | File | Purpose |
@@ -13,6 +17,9 @@ systems to add new items and spells.
 | `js/options.js` | Engine settings (storage adapter, screens, aspect ratio, etc.) |
 | `style/main.css` | All custom UI styling (panels, drop-downs, reader, choice buttons) |
 | `index.html` | Page shell, screens, engine scripts |
+| `contact.html` | Standalone contact page (placeholder content) |
+| `privacy.html` | Standalone privacy policy page (placeholder content, includes the AdSense section) |
+| `style/pages.css` | Shared styling for the standalone pages |
 
 All systems store their data in the engine's persistent storage
 (`monogatari.storage(...)`), which is saved with save files. Storage keys:
@@ -382,6 +389,62 @@ Start
 
 All panels use the same frosted-glass recipe (translucent black + blur + thin
 white border) so they stay readable over any scene color.
+
+---
+
+## Ad placeholders (Google AdSense)
+
+Unobtrusive placeholder slots for Google AdSense, ready for your publisher id:
+
+- One slot on the **main menu**, below the centered menu buttons.
+- One slot on the **game screen**, bottom-center just above the quick menu bar
+  (hidden on narrow screens, where the UI is already crowded).
+
+Setup when you have an AdSense account:
+
+1. In `js/main.js`, replace `AD_CLIENT` (`ca-pub-XXXXXXXXXXXXXXXX`) with your
+   publisher id — it is applied to every slot automatically.
+2. In `index.html`, replace each `data-ad-slot="0000000000"` with your ad
+   unit ids (created in the AdSense dashboard).
+3. The Content-Security-Policy in `index.html` already allows the AdSense
+   domains (`pagead2.googlesyndication.com`, `*.googlesyndication.com`,
+   `googleads.g.doubleclick.net`).
+
+Behavior:
+
+- The loader script is injected at startup only in the web build; the desktop
+  app (Electron/Electrobun) removes the placeholders and never requests ads.
+- Ad failures are caught and logged — they never break the game.
+- `monogatari.ads.hideGameAd()` / `monogatari.ads.showGameAd()` toggle the
+  in-game slot (e.g. to hide it during important scenes).
+- The slots are styled small and quiet in `style/main.css`
+  (`.ad-placeholder`): max width 20rem, max height 6rem, positioned so they
+  never cover the story text or the game's own menus.
+
+---
+
+## Netlify deployment and analytics
+
+The app is configured for Netlify in `netlify.toml`:
+
+- `command = "bun build-web.ts"`, `publish = "build/web"` — when deploying
+  from Git, select the **Bun** runtime in the Netlify site settings.
+- A SPA fallback redirect (`/* → /index.html, 200`) serves the game for
+  unknown paths; real files like `contact.html` and `privacy.html` are served
+  first and keep their own URLs.
+
+Analytics compatibility:
+
+- **Netlify Web Analytics** (pageviews, unique visitors, bandwidth) is
+  collected server-side from the CDN logs — no client code, nothing to allow
+  in the CSP. Pageviews are HTML responses only, so the game's single-page
+  flow counts one pageview per load; the contact and privacy pages count as
+  their own pages.
+- **Netlify Real User Monitoring** injects a small async snippet into served
+  HTML. The Content-Security-Policy in `index.html`, `contact.html` and
+  `privacy.html` already allows its host (`netlify-rum.netlify.app`) in
+  `script-src`/`script-src-elem`, so the injected snippet runs. Both products
+  are enabled from the Netlify dashboard (site > Analytics & metrics).
 
 ---
 

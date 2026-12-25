@@ -1,0 +1,25 @@
+# Netlify configuration for the web build.
+#
+# Analytics compatibility:
+# - Netlify Web Analytics (pageviews, visitors, bandwidth) is collected
+#   server-side from the CDN logs: no client code is needed and no changes
+#   are required in the game.
+# - Netlify Real User Monitoring injects a small async snippet into served
+#   HTML. The game's Content-Security-Policy already allows its host
+#   (netlify-rum.netlify.app) in script-src / script-src-elem, so the
+#   injected snippet runs.
+#
+# When deploying from Git, select the "Bun" runtime in the Netlify site
+# settings so the build command below can run.
+
+[build]
+  command = "bun build-web.ts"
+  publish = "build/web"
+
+# SPA fallback: unknown paths serve the game instead of a 404. Real files
+# (index.html, contact.html, privacy.html, assets, ...) are served first,
+# so the standalone pages keep their own URLs.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

@@ -8,7 +8,10 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; script-src 'self' 'unsafe-eval' blob:; script-src-elem blob: 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; script-src 'self' 'unsafe-eval' blob: https://pagead2.googlesyndication.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://netlify-rum.netlify.app; script-src-elem blob: 'self' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://netlify-rum.netlify.app; frame-src https://googleads.g.doubleclick.net https://*.googlesyndication.com">
+    <!-- The CSP allows the AdSense hosts plus netlify-rum.netlify.app, the
+         script Netlify's Real User Monitoring injects. Netlify's Web Analytics
+         itself is collected server-side at the CDN and needs no allowances. -->
     <meta name="description" content=""> <!--Page description. No longer than 155 characters.-->
     <meta name="keywords" content="">
     <meta name="author" content=""> <!--Name of the author.-->
@@ -67,6 +70,9 @@
     <link rel="stylesheet" href="./style/main.css">
 
     <!-- Third Party JavaScript Libraries -->
+    <!-- Google AdSense: the loader script is injected by js/main.js (web
+         build only). Replace the placeholder publisher id in AD_CLIENT there,
+         and the data-ad-slot values below with your ad unit ids. -->
 
     <!-- Debug Library. Remove this file for release builds -->
     <script src="./engine/debug/debug.js"></script>
@@ -95,11 +101,27 @@
         <loading-screen></loading-screen>
         <main-screen>
           <main-menu></main-menu>
+          <!-- Google AdSense placeholder: small ad below the main menu -->
+          <div class="ad-placeholder" data-ad-placeholder id="ad-menu">
+            <ins class="adsbygoogle"
+              style="display:block"
+              data-ad-slot="0000000000"
+              data-ad-format="auto"
+              data-full-width-responsive="true"></ins>
+          </div>
         </main-screen>
         <game-screen>
           <dialog-log></dialog-log>
           <text-box></text-box>
           <quick-menu></quick-menu>
+          <!-- Google AdSense placeholder: small ad above the quick menu bar -->
+          <div class="ad-placeholder" data-ad-placeholder id="ad-game">
+            <ins class="adsbygoogle"
+              style="display:block"
+              data-ad-slot="0000000000"
+              data-ad-format="auto"
+              data-full-width-responsive="true"></ins>
+          </div>
         </game-screen>
         <gallery-screen></gallery-screen>
         <credits-screen></credits-screen>

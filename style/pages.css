@@ -1,0 +1,72 @@
+/**
+ * =============================================================================
+ * Shared styling for the standalone site pages (contact, privacy policy).
+ * These pages live outside the game, so they carry their own minimal look
+ * instead of the game's HUD styles.
+ * =============================================================================
+**/
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #1b1b1f;
+  color: #e8e8e8;
+  font-family: "Open Sans", Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+main {
+  width: min(46rem, 92%);
+  padding: 2rem 1.5rem 3rem;
+}
+
+h1 {
+  font-size: 2rem;
+  margin: 0 0 0.25rem;
+  color: #fff;
+}
+
+h2 {
+  font-size: 1.2rem;
+  margin: 1.75rem 0 0.5rem;
+  color: #fff;
+}
+
+p,
+li {
+  color: #cfcfcf;
+}
+
+ul {
+  padding-left: 1.25rem;
+}
+
+a {
+  color: #9ac8ff;
+}
+
+/* Marks text that is placeholder content to be replaced before release */
+.placeholder-note {
+  font-size: 0.85rem;
+  opacity: 0.7;
+  margin-top: 0;
+}
+
+/* Cross links between the game, the contact page and the privacy policy */
+.nav {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #333;
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
