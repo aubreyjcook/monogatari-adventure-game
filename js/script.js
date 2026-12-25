@@ -245,6 +245,16 @@ monogatari.script({
   'CastLight': [
     'show scene #1a1a1a with fadeIn',
     'centered Some light enters the room.',
+    'centered You\'re just able to make out what\'s in front of you.',
+    {
+      'Function': {
+        'Apply': () => {
+          monogatari.hud.show('inventory');
+        },
+        'Revert': () => {},
+      },
+    },
+    'centered You check around on your person. You remember you have something with you...',
     'end',
   ],
 });
