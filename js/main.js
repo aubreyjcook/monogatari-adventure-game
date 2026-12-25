@@ -336,6 +336,51 @@ monogatari.playerData = {
 };
 
 // ---------------------------------------------------------------------------
+// Choices
+// ---------------------------------------------------------------------------
+// The game's choice options are progressive: an option only shows in the
+// menus once its id has been unlocked. Events in the story call
+// monogatari.choices.unlock(id) as progress occurs, and the engine hides
+// every option whose Condition is not met. New games start with nothing
+// unlocked, so the menus start empty and fill in over time.
+
+const CHOICES_KEY = 'choices';
+
+const DEFAULT_CHOICES = {
+  unlocked: {},
+};
+
+const readChoices = () => {
+  const choices = monogatari.storage(CHOICES_KEY);
+  return typeof choices === 'object' && choices !== null ? choices : { ...DEFAULT_CHOICES };
+};
+
+const writeChoices = (choices) => {
+  monogatari.storage({ [CHOICES_KEY]: choices });
+};
+
+// The choices API the script uses to update the menus.
+monogatari.choices = {
+  // Whether an option id has been unlocked.
+  unlocked: (id) => readChoices().unlocked[id] === true,
+
+  // Unlocks an option so the choice menus start showing it.
+  unlock: (id) => {
+    const choices = readChoices();
+    choices.unlocked[id] = true;
+    writeChoices(choices);
+  },
+
+  // Locks every option again: a new game starts with an empty menu.
+  reset: () => {
+    writeChoices({ ...DEFAULT_CHOICES });
+  },
+
+  // All the ids that are unlocked right now.
+  available: () => Object.keys(readChoices().unlocked),
+};
+
+// ---------------------------------------------------------------------------
 // Reader
 // ---------------------------------------------------------------------------
 // A standardized UI for reading the text content of inventory items: notes,
@@ -465,9 +510,10 @@ monogatari.reader = {
 $_ready(() => {
   // 2. Inside the $_ready function:
 
-  // Starting a new game closes the reader.
+  // Starting a new game closes the reader and resets the choice menus.
   monogatari.on('click', '[data-action="start"]', () => {
     closeReader();
+    monogatari.choices.reset();
   });
 
   monogatari.init('#monogatari').then(() => {
@@ -504,6 +550,11 @@ $_ready(() => {
     // The HUD starts hidden; the flag decides when it shows later.
     if (typeof monogatari.storage(HUD_KEY) === 'undefined') {
       writeHud({ ...DEFAULT_HUD });
+    }
+
+    // The choice registry starts empty: options load as progress occurs.
+    if (typeof monogatari.storage(CHOICES_KEY) === 'undefined') {
+      writeChoices({ ...DEFAULT_CHOICES });
     }
 
     renderHud();
