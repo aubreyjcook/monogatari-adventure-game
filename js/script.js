@@ -76,22 +76,22 @@ const optionRemember = {
   'onChosen': () => {
     clearCenteredDialog();
 
-    if (monogatari.choices.unlocked('rubHead')) {
+    if (monogatari.choices.unlocked('feelForehead')) {
       // Already in the loop: this pick counts toward the recall.
       monogatari.choices.countLoop();
     } else {
       // Progress: the first pick enters the loop and reveals the other option.
-      monogatari.choices.unlock('rubHead');
+      monogatari.choices.unlock('feelForehead');
     }
   },
   'onRevert': () => {},
 };
 
 // The second option: only shows once the 'remember' pick has unlocked it.
-const optionRubHead = {
-  'Text': 'Rub your head.',
-  'Do': 'jump AfterRubHead',
-  'Condition': () => monogatari.choices.unlocked('rubHead'),
+const optionFeelYourForehead = {
+  'Text': 'Feel your forehead.',
+  'Do': 'jump AfterFeelForehead',
+  'Condition': () => monogatari.choices.unlocked('feelForehead'),
   'onChosen': () => {
     clearCenteredDialog();
 
@@ -105,9 +105,9 @@ const optionRubHead = {
 // and the engine hides the ones whose Condition is not met yet.
 const startRoomChoices = {
   'Choice': {
-    'Dialog': 'centered What do you want to do?',
+    'Dialog': 'centered What now?',
     'Remember': optionRemember,
-    'RubHead': optionRubHead,
+    'FeelForehead': optionFeelYourForehead,
   },
 };
 
@@ -117,7 +117,7 @@ const recallChoices = {
   'Choice': {
     'Dialog': 'centered Try to remember...',
     'iRemember': {
-      'Text': 'Remember how to make light.',
+      'Text': 'The ways of magic...',
       'Do': 'jump Remembered',
       'onChosen': clearCenteredDialog,
       'onRevert': () => {},
@@ -190,8 +190,12 @@ monogatari.script({
 
   'StartRoom': [
     'show scene #000000 with fadeIn',
-    'centered You wake up in a black room.',
-    'centered You feel disoriented.',
+    'centered You wake up in a room filled with darkness.',
+    'centered You can\'t remember how you got here...',
+    'centered You see nothing around you, and this place is filled with hollow silence.',
+    'centered The air is still, faintly cold, and has no smell or taste.',
+    'centered The surface you awaken on feels smooth, hard, and slick, like metal or glass.',
+    'centered What is this place?',
     {
       // Progress: when the first "What do you want to do?" prompt shows,
       // the first option is loaded into the menu.
@@ -211,9 +215,9 @@ monogatari.script({
     startRoomChoices,
   ],
 
-  'RubHead': [
+  'FeelForehead': [
     'show scene #000000 with fadeIn',
-    'centered You feel your head, but nothing happens.',
+    'centered You feel your brow, just above your eyes. There is no pain, but you feel dreamy and lightheaded.',
     startRoomChoices,
   ],
 
@@ -229,12 +233,12 @@ monogatari.script({
     },
   ],
 
-  'AfterRubHead': [
+  'AfterFeelForehead': [
     {
       'Conditional': {
         'Condition': () => monogatari.choices.recalled(),
         'True': 'jump Recall',
-        'False': 'jump RubHead',
+        'False': 'jump FeelForehead',
       },
     },
   ],
@@ -243,7 +247,7 @@ monogatari.script({
   'Recall': [
     'show scene #000000 with fadeIn',
     'centered You start to recall something...',
-    'centered ...You remember that you know a way to make... Light?',
+    'centered ...You know a way to make... Light?',
     recallChoices,
   ],
 
@@ -261,7 +265,7 @@ monogatari.script({
         'Revert': () => {},
       },
     },
-    'centered ...something about light.',
+    'centered ...a dream of light.',
     'jump SpellEvent',
   ],
 
@@ -270,7 +274,7 @@ monogatari.script({
   // id. Add new spells by adding a branch line below and a matching
   // `Cast<Spell>` label.
   'SpellEvent': [
-    'centered now try casting a spell...',
+    'centered A call to magic... You may bring forth a spell from your mind...',
     {
       'Function': {
         'Apply': () => {
@@ -309,17 +313,17 @@ monogatari.script({
         'Revert': () => {},
       },
     },
-    'centered You check around on your person. You remember you have something with you...',
+    'centered You check what you have with you...',
     'show character spirit default with fadeIn',
-    'centered A faint gray shape drifts into view.',
-    'centered Spirit: You... you can see me?',
+    'centered A spirit takes shape before you.',
+    'centered Spirit: There is nothing here for you.',
     spiritChoices,
   ],
 
   // After the conversation with the spirit ends.
   'AfterSpirit': [
     'hide character spirit with fadeOut',
-    'centered The spirit fades back into the dark.',
+    'centered The spirit leaves.',
     'end',
   ],
 

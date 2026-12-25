@@ -188,16 +188,10 @@ monogatari.hud = {
 const INVENTORY_KEY = 'inventory';
 
 // The starting note's written content.
-const NOTE_TEXT = [
-  'A folded note, the paper soft from being handled many times.',
-  '',
-  'In a shaky hand, it reads:',
-  '',
-  '"If you are reading this, you have been here before.',
-  'The black room keeps what it takes.',
-  'Do not trust the voice that asks your name."',
-  '',
-  'The rest of the note is torn away.',
+const STARTING_NOTE_TEXT = [
+  'This place is only a dream.',
+  'Only shadows persist here.',
+  'Nothing real can stand.',
 ].join('\n');
 
 const readInventory = () => {
@@ -888,7 +882,7 @@ monogatari.dialog = {
 monogatari.dialog.register('voice', {
   name: 'The Voice',
   lines: [
-    'Who... who is there?',
+    'Who is there?',
     'You should not be here.',
     'Leave, before the room remembers you too.',
   ],
@@ -898,10 +892,7 @@ monogatari.dialog.register('voice', {
 monogatari.dialog.register('spirit', {
   name: 'Spirit',
   lines: [
-    'I have waited so long in the dark...',
-    'You cast the light. You brought it back.',
-    'The room keeps many things. It kept me.',
-    'Come find me again when the light fades.',
+    'This place is the void.',
   ],
 });
 
@@ -1005,18 +996,18 @@ $_ready(() => {
     // Give new players their starting inventory: a single note.
     if (typeof monogatari.storage(INVENTORY_KEY) === 'undefined') {
       writeInventory({
-        note: {
+        starting_note: {
           name: 'note',
-          description: 'A folded note with something written inside.',
-          text: NOTE_TEXT,
+          description: 'A note of paper.',
+          text: STARTING_NOTE_TEXT,
         },
       });
     }
 
     // Older saves may have the note without its written content: add it back.
     const inventory = readInventory();
-    if (inventory.note && typeof inventory.note.text === 'undefined') {
-      inventory.note.text = NOTE_TEXT;
+    if (inventory.starting_note && typeof inventory.starting_note.text === 'undefined') {
+      inventory.starting_note.text = STARTING_NOTE_TEXT;
       writeInventory(inventory);
     }
 
