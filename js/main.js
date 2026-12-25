@@ -33,6 +33,15 @@ const { $_ready, $_ } = Monogatari;
 // warnings reach the console. Set this to 0 to turn everything off.
 monogatari.debug.level(5);
 
+// Makes user-provided values safe to write into the UI.
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}[char]));
+
 // ---------------------------------------------------------------------------
 // Inventory
 // ---------------------------------------------------------------------------
@@ -125,7 +134,9 @@ const writePlayer = (player) => {
   monogatari.storage({ [PLAYER_KEY]: player });
 };
 
-// Draws the player's HP and SP on the game screen.
+// Draws the player's profile (name, age) and attributes (HP, SP) on the game
+// screen. Unassigned profile fields show as a dash until another process
+// assigns them.
 const renderPlayer = () => {
   const screen = document.querySelector('[data-screen="game"]');
 
@@ -142,8 +153,15 @@ const renderPlayer = () => {
   }
 
   const player = readPlayer();
+  const data = readPlayerData();
+  const shown = (value) => {
+    const text = value === undefined || value === null ? '' : String(value).trim();
+    return text === '' ? '—' : escapeHtml(text);
+  };
 
   panel.innerHTML = `
+    <div class="player-stat name">Name: ${shown(data.name)}</div>
+    <div class="player-stat age">Age: ${shown(data.age)}</div>
     <div class="player-stat hp">HP ${player.hp}/${player.maxHp}</div>
     <div class="player-stat sp">SP ${player.sp}/${player.maxSp}</div>
   `;
@@ -179,6 +197,59 @@ monogatari.player = {
   refresh: renderPlayer,
 };
 
+// ---------------------------------------------------------------------------
+// Player Data
+// ---------------------------------------------------------------------------
+// Free-form data about the player, like their name and age. The fields start
+// unassigned and are filled in by another process (for example, an input
+// dialog). Kept in storage so they persist with saves.
+
+const PLAYER_DATA_KEY = 'playerData';
+
+const DEFAULT_PLAYER_DATA = {
+  name: '',
+  age: '',
+};
+
+const readPlayerData = () => {
+  const data = monogatari.storage(PLAYER_DATA_KEY);
+  return typeof data === 'object' && data !== null ? data : { ...DEFAULT_PLAYER_DATA };
+};
+
+const writePlayerData = (data) => {
+  monogatari.storage({ [PLAYER_DATA_KEY]: data });
+};
+
+// The player-data API the rest of the game can use.
+monogatari.playerData = {
+  // All the stored fields, e.g. { name: '', age: '' }.
+  data: readPlayerData,
+
+  // Reads one field, e.g. monogatari.playerData.get('name').
+  get: (field) => readPlayerData()[field],
+
+  // Assigns one field and redraws the player panel.
+  set: (field, value) => {
+    const data = readPlayerData();
+    data[field] = value;
+    writePlayerData(data);
+    renderPlayer();
+    return value;
+  },
+
+  // Assigns several fields at once, e.g.
+  // monogatari.playerData.assign({ name: 'Ada', age: 24 });
+  assign: (object) => {
+    const data = { ...readPlayerData(), ...object };
+    writePlayerData(data);
+    renderPlayer();
+    return data;
+  },
+
+  // Redraws the player panel.
+  refresh: renderPlayer,
+};
+
 $_ready(() => {
   // 2. Inside the $_ready function:
 
@@ -198,6 +269,11 @@ $_ready(() => {
     // Give new players their starting attributes: 100/100 HP and 30/30 SP.
     if (typeof monogatari.storage(PLAYER_KEY) === 'undefined') {
       writePlayer({ ...DEFAULT_PLAYER });
+    }
+
+    // Give new players their unassigned profile fields: name and age.
+    if (typeof monogatari.storage(PLAYER_DATA_KEY) === 'undefined') {
+      writePlayerData({ ...DEFAULT_PLAYER_DATA });
     }
 
     renderPlayer();
