@@ -43,6 +43,66 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
 }[char]));
 
 // ---------------------------------------------------------------------------
+// HUD
+// ---------------------------------------------------------------------------
+// The HUD (inventory and player panels) is hidden by default. The flag below
+// controls when it becomes displayed; the story can flip it later with
+// monogatari.hud.show() / monogatari.hud.hide().
+
+const HUD_KEY = 'hud';
+
+const DEFAULT_HUD = {
+  visible: false,
+};
+
+const readHud = () => {
+  const hud = monogatari.storage(HUD_KEY);
+  return typeof hud === 'object' && hud !== null ? hud : { ...DEFAULT_HUD };
+};
+
+const writeHud = (hud) => {
+  monogatari.storage({ [HUD_KEY]: hud });
+};
+
+// Draws or removes the HUD panels according to the flag.
+const renderHud = () => {
+  const screen = document.querySelector('[data-screen="game"]');
+
+  if (!screen) {
+    return;
+  }
+
+  if (readHud().visible === true) {
+    renderInventory();
+    renderPlayer();
+  } else {
+    screen.querySelector('[data-inventory]')?.remove();
+    screen.querySelector('[data-player]')?.remove();
+  }
+};
+
+// The HUD flag API the rest of the game can use.
+monogatari.hud = {
+  // Whether the HUD is currently set to be displayed.
+  visible: () => readHud().visible === true,
+
+  // Displays the HUD (and keeps it displayed from now on).
+  show: () => {
+    writeHud({ visible: true });
+    renderHud();
+  },
+
+  // Hides the HUD.
+  hide: () => {
+    writeHud({ visible: false });
+    renderHud();
+  },
+
+  // Redraws the HUD according to the flag.
+  refresh: renderHud,
+};
+
+// ---------------------------------------------------------------------------
 // Inventory
 // ---------------------------------------------------------------------------
 // The inventory is kept in the game's storage so it persists with saves. The
@@ -95,7 +155,7 @@ monogatari.inventory = {
     const inventory = readInventory();
     inventory[id] = item;
     writeInventory(inventory);
-    renderInventory();
+    renderHud();
   },
 
   // Removes an item by its id.
@@ -103,11 +163,11 @@ monogatari.inventory = {
     const inventory = readInventory();
     delete inventory[id];
     writeInventory(inventory);
-    renderInventory();
+    renderHud();
   },
 
   // Redraws the inventory panel.
-  refresh: renderInventory,
+  refresh: renderHud,
 };
 
 // ---------------------------------------------------------------------------
@@ -180,7 +240,7 @@ monogatari.player = {
     const player = readPlayer();
     player.hp = Math.max(0, Math.min(player.maxHp, hp));
     writePlayer(player);
-    renderPlayer();
+    renderHud();
     return player.hp;
   },
 
@@ -189,12 +249,12 @@ monogatari.player = {
     const player = readPlayer();
     player.sp = Math.max(0, Math.min(player.maxSp, sp));
     writePlayer(player);
-    renderPlayer();
+    renderHud();
     return player.sp;
   },
 
   // Redraws the player panel.
-  refresh: renderPlayer,
+  refresh: renderHud,
 };
 
 // ---------------------------------------------------------------------------
@@ -233,7 +293,7 @@ monogatari.playerData = {
     const data = readPlayerData();
     data[field] = value;
     writePlayerData(data);
-    renderPlayer();
+    renderHud();
     return value;
   },
 
@@ -242,12 +302,12 @@ monogatari.playerData = {
   assign: (object) => {
     const data = { ...readPlayerData(), ...object };
     writePlayerData(data);
-    renderPlayer();
+    renderHud();
     return data;
   },
 
   // Redraws the player panel.
-  refresh: renderPlayer,
+  refresh: renderHud,
 };
 
 $_ready(() => {
@@ -276,7 +336,11 @@ $_ready(() => {
       writePlayerData({ ...DEFAULT_PLAYER_DATA });
     }
 
-    renderPlayer();
-    renderInventory();
+    // The HUD starts hidden; the flag decides when it shows later.
+    if (typeof monogatari.storage(HUD_KEY) === 'undefined') {
+      writeHud({ ...DEFAULT_HUD });
+    }
+
+    renderHud();
   });
 });
