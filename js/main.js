@@ -75,9 +75,10 @@ const renderHud = () => {
   if (readHud().visible === true) {
     renderInventory();
     renderPlayer();
+    renderSpells();
   } else {
     screen.querySelector('[data-inventory]')?.remove();
-    screen.querySelector('[data-player]')?.remove();
+    screen.querySelector('[data-hud-right]')?.remove();
   }
 };
 
@@ -220,8 +221,8 @@ const writePlayer = (player) => {
 };
 
 // Draws the player's profile (name, age) and attributes (HP, SP) on the game
-// screen. Unassigned profile fields show as a dash until another process
-// assigns them.
+// screen, in the right-hand HUD column. Unassigned profile fields show as a
+// dash until another process assigns them.
 const renderPlayer = () => {
   const screen = document.querySelector('[data-screen="game"]');
 
@@ -229,12 +230,20 @@ const renderPlayer = () => {
     return;
   }
 
-  let panel = screen.querySelector('[data-player]');
+  let column = screen.querySelector('[data-hud-right]');
+
+  if (!column) {
+    column = document.createElement('div');
+    column.setAttribute('data-hud-right', '');
+    screen.appendChild(column);
+  }
+
+  let panel = column.querySelector('[data-player]');
 
   if (!panel) {
     panel = document.createElement('div');
     panel.setAttribute('data-player', '');
-    screen.appendChild(panel);
+    column.appendChild(panel);
   }
 
   const player = readPlayer();
@@ -336,6 +345,98 @@ monogatari.playerData = {
 };
 
 // ---------------------------------------------------------------------------
+// Spells
+// ---------------------------------------------------------------------------
+// The spells the player knows, kept in storage so they persist with saves.
+// The player starts knowing the light spell, and can learn more later with
+// monogatari.spells.learn(id, spell). The spell menu is part of the HUD, so
+// like the inventory and attribute menus it only appears once the HUD flag
+// is turned on.
+
+const SPELLS_KEY = 'spells';
+
+const DEFAULT_SPELLS = {
+  known: {
+    light: {
+      name: 'light',
+      description: 'A simple light spell. Its use will come later.',
+    },
+  },
+};
+
+const readSpells = () => {
+  const spells = monogatari.storage(SPELLS_KEY);
+  return typeof spells === 'object' && spells !== null ? spells : { ...DEFAULT_SPELLS };
+};
+
+const writeSpells = (spells) => {
+  monogatari.storage({ [SPELLS_KEY]: spells });
+};
+
+// Draws the spell menu in the right-hand HUD column.
+const renderSpells = () => {
+  const screen = document.querySelector('[data-screen="game"]');
+
+  if (!screen) {
+    return;
+  }
+
+  let column = screen.querySelector('[data-hud-right]');
+
+  if (!column) {
+    column = document.createElement('div');
+    column.setAttribute('data-hud-right', '');
+    screen.appendChild(column);
+  }
+
+  let panel = column.querySelector('[data-spells]');
+
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.setAttribute('data-spells', '');
+    column.appendChild(panel);
+  }
+
+  const spells = readSpells();
+
+  panel.innerHTML = `
+    <div class="spells-title">Spells</div>
+    <div class="spells-items">
+      ${Object.entries(spells.known).map(([id, spell]) => `<div class="spell-item" data-spell="${id}">${escapeHtml(spell.name)}</div>`).join('')}
+    </div>
+  `;
+};
+
+// The spells API the rest of the game can use.
+monogatari.spells = {
+  // All the known spells, keyed by id.
+  known: () => readSpells().known,
+
+  // Whether the player knows a spell, e.g. monogatari.spells.has('light').
+  has: (id) => typeof readSpells().known[id] !== 'undefined',
+
+  // Teaches the player a spell and redraws the menu.
+  learn: (id, spell) => {
+    const spells = readSpells();
+    spells.known[id] = spell;
+    writeSpells(spells);
+    renderHud();
+    return spell;
+  },
+
+  // Makes the player forget a spell.
+  forget: (id) => {
+    const spells = readSpells();
+    delete spells.known[id];
+    writeSpells(spells);
+    renderHud();
+  },
+
+  // Redraws the spell menu.
+  refresh: renderHud,
+};
+
+// ---------------------------------------------------------------------------
 // Choices
 // ---------------------------------------------------------------------------
 // The game's choice options are progressive: an option only shows in the
@@ -349,7 +450,7 @@ monogatari.playerData = {
 const CHOICES_KEY = 'choices';
 
 // How many loop picks it takes before the recall scene occurs.
-const RECALL_AFTER = 3;
+const RECALL_AFTER = 4;
 
 const DEFAULT_CHOICES = {
   unlocked: {},
@@ -577,6 +678,11 @@ $_ready(() => {
     // The choice registry starts empty: options load as progress occurs.
     if (typeof monogatari.storage(CHOICES_KEY) === 'undefined') {
       writeChoices({ ...DEFAULT_CHOICES });
+    }
+
+    // The player starts knowing the light spell.
+    if (typeof monogatari.storage(SPELLS_KEY) === 'undefined') {
+      writeSpells({ ...DEFAULT_SPELLS });
     }
 
     renderHud();

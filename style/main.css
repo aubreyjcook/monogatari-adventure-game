@@ -346,12 +346,28 @@ doesn't show. */
   font-size: 0.9rem;
 }
 
-/* Player attributes panel shown on the game screen */
-[data-screen="game"] [data-player] {
+/* Right-hand HUD column holding the player attributes and the spell menu */
+[data-screen="game"] [data-hud-right] {
   position: absolute;
   right: 1rem;
   top: calc(var(--quick-menu-height) + 0.75rem);
   z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  align-items: flex-end;
+}
+
+/* On larger screens the quick menu bar moves to the bottom, so the column
+   can sit at the very top */
+@media screen and (min-width: 37.56255em) {
+  [data-screen="game"] [data-hud-right] {
+    top: 1rem;
+  }
+}
+
+/* Player attributes panel */
+[data-screen="game"] [data-player] {
   display: flex;
   flex-direction: column;
   gap: 0.35em;
@@ -366,20 +382,39 @@ doesn't show. */
   text-align: right;
 }
 
-/* On larger screens the quick menu bar moves to the bottom, so the panel
-   can sit at the very top */
-@media screen and (min-width: 37.56255em) {
-  [data-screen="game"] [data-player] {
-    top: 1rem;
-  }
-}
-
 [data-screen="game"] [data-player] .player-stat.hp {
   color: #ff9a9a;
 }
 
 [data-screen="game"] [data-player] .player-stat.sp {
   color: #9ac8ff;
+}
+
+/* Spell menu panel */
+[data-screen="game"] [data-spells] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  padding: 0.5em 0.8em;
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.5em;
+  color: #fff;
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+[data-screen="game"] [data-spells] .spells-title {
+  font-weight: bold;
+  opacity: 0.85;
+}
+
+[data-screen="game"] [data-spells] .spell-item {
+  padding: 0.15em 0.4em;
+  border-radius: 0.3em;
+  background: rgba(255, 255, 255, 0.08);
 }
 
 /* Character Images Styles */

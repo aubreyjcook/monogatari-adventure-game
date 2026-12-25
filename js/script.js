@@ -97,7 +97,7 @@ const optionRubHead = {
 
 // The choice menu shown after each room line. Every option is declared here,
 // and the engine hides the ones whose Condition is not met yet.
-const roomChoices = {
+const startRoomChoices = {
   'Choice': {
     'Dialog': 'centered What do you want to do?',
     'Remember': optionRemember,
@@ -109,9 +109,9 @@ const roomChoices = {
 // single new one has appeared.
 const recallChoices = {
   'Choice': {
-    'Dialog': 'centered What do you want to do?',
+    'Dialog': 'centered Try to remember...',
     'iRemember': {
-      'Text': 'I remember!',
+      'Text': 'Remember how to make light.',
       'Do': 'jump Remembered',
       'onChosen': clearCenteredDialog,
       'onRevert': () => {},
@@ -128,6 +128,7 @@ monogatari.script({
   'StartRoom': [
     'show scene #000000 with fadeIn',
     'centered You wake up in a black room.',
+    'centered You feel disoriented.',
     {
       // Progress: when the first "What do you want to do?" prompt shows,
       // the first option is loaded into the menu.
@@ -138,19 +139,19 @@ monogatari.script({
         'Revert': () => {},
       },
     },
-    roomChoices,
+    startRoomChoices,
   ],
 
   'Remember': [
     'show scene #000000 with fadeIn',
     'centered ...You can\'t remember anything...',
-    roomChoices,
+    startRoomChoices,
   ],
 
   'RubHead': [
     'show scene #000000 with fadeIn',
     'centered You feel your head, but nothing happens.',
-    roomChoices,
+    startRoomChoices,
   ],
 
   // After a loop pick: go back to the loop, or move on to the recall scene
@@ -179,12 +180,13 @@ monogatari.script({
   'Recall': [
     'show scene #000000 with fadeIn',
     'centered You start to recall something...',
+    'centered ...You remember that you know a way to make... Light?',
     recallChoices,
   ],
 
   // Placeholder destination for the "I remember!" option.
   'Remembered': [
-    'centered You remember.',
+    'centered You remember that you know a way to make light...',
     'end',
   ],
 });
