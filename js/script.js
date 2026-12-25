@@ -60,17 +60,23 @@ const clearCenteredDialog = () => {
 // unlocked with monogatari.choices.unlock(id). At the start of a new game
 // nothing is unlocked; events in the story load the options one by one.
 
-// The first option: shown once it is unlocked, and picking it unlocks the
-// second one. The no-op onRevert keeps the pick reversible.
+// The first option: shown once it is unlocked. The first pick enters the
+// remember/rub-head loop; every pick inside the loop counts toward the
+// recall. The no-op onRevert keeps the pick reversible.
 const optionRemember = {
   'Text': 'Try to remember how you got here.',
-  'Do': 'jump Remember',
+  'Do': 'jump AfterRemember',
   'Condition': () => monogatari.choices.unlocked('remember'),
   'onChosen': () => {
     clearCenteredDialog();
 
-    // Progress: having tried to remember reveals the other option.
-    monogatari.choices.unlock('rubHead');
+    if (monogatari.choices.unlocked('rubHead')) {
+      // Already in the loop: this pick counts toward the recall.
+      monogatari.choices.countLoop();
+    } else {
+      // Progress: the first pick enters the loop and reveals the other option.
+      monogatari.choices.unlock('rubHead');
+    }
   },
   'onRevert': () => {},
 };
@@ -78,9 +84,14 @@ const optionRemember = {
 // The second option: only shows once the 'remember' pick has unlocked it.
 const optionRubHead = {
   'Text': 'Rub your head.',
-  'Do': 'jump RubHead',
+  'Do': 'jump AfterRubHead',
   'Condition': () => monogatari.choices.unlocked('rubHead'),
-  'onChosen': clearCenteredDialog,
+  'onChosen': () => {
+    clearCenteredDialog();
+
+    // In the loop: this pick counts toward the recall.
+    monogatari.choices.countLoop();
+  },
   'onRevert': () => {},
 };
 
@@ -91,6 +102,20 @@ const roomChoices = {
     'Dialog': 'centered What do you want to do?',
     'Remember': optionRemember,
     'RubHead': optionRubHead,
+  },
+};
+
+// The menu shown when the recall begins: the old options are gone and a
+// single new one has appeared.
+const recallChoices = {
+  'Choice': {
+    'Dialog': 'centered What do you want to do?',
+    'iRemember': {
+      'Text': 'I remember!',
+      'Do': 'jump Remembered',
+      'onChosen': clearCenteredDialog,
+      'onRevert': () => {},
+    },
   },
 };
 
@@ -126,5 +151,40 @@ monogatari.script({
     'show scene #000000 with fadeIn',
     'centered You feel your head, but nothing happens.',
     roomChoices,
+  ],
+
+  // After a loop pick: go back to the loop, or move on to the recall scene
+  // once the loop has run three times.
+  'AfterRemember': [
+    {
+      'Conditional': {
+        'Condition': () => monogatari.choices.recalled(),
+        'True': 'jump Recall',
+        'False': 'jump Remember',
+      },
+    },
+  ],
+
+  'AfterRubHead': [
+    {
+      'Conditional': {
+        'Condition': () => monogatari.choices.recalled(),
+        'True': 'jump Recall',
+        'False': 'jump RubHead',
+      },
+    },
+  ],
+
+  // The new scene: the menu has cleared and only the new option remains.
+  'Recall': [
+    'show scene #000000 with fadeIn',
+    'centered You start to recall something...',
+    recallChoices,
+  ],
+
+  // Placeholder destination for the "I remember!" option.
+  'Remembered': [
+    'centered You remember.',
+    'end',
   ],
 });

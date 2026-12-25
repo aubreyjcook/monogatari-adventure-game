@@ -342,12 +342,18 @@ monogatari.playerData = {
 // menus once its id has been unlocked. Events in the story call
 // monogatari.choices.unlock(id) as progress occurs, and the engine hides
 // every option whose Condition is not met. New games start with nothing
-// unlocked, so the menus start empty and fill in over time.
+// unlocked, so the menus start empty and fill in over time. The loop counter
+// below tracks how many times the player has picked through the loop, and
+// drives events like the recall scene.
 
 const CHOICES_KEY = 'choices';
 
+// How many loop picks it takes before the recall scene occurs.
+const RECALL_AFTER = 3;
+
 const DEFAULT_CHOICES = {
   unlocked: {},
+  loopCount: 0,
 };
 
 const readChoices = () => {
@@ -371,7 +377,23 @@ monogatari.choices = {
     writeChoices(choices);
   },
 
-  // Locks every option again: a new game starts with an empty menu.
+  // How many times the player has picked through the remember/rub-head loop.
+  loopCount: () => {
+    const count = readChoices().loopCount;
+    return typeof count === 'number' ? count : 0;
+  },
+
+  // Counts one more pick of the loop.
+  countLoop: () => {
+    const choices = readChoices();
+    choices.loopCount = monogatari.choices.loopCount() + 1;
+    writeChoices(choices);
+  },
+
+  // Whether the loop has run long enough for the recall scene to occur.
+  recalled: () => monogatari.choices.loopCount() >= RECALL_AFTER,
+
+  // Locks every option and resets the counter: a new game starts fresh.
   reset: () => {
     writeChoices({ ...DEFAULT_CHOICES });
   },
