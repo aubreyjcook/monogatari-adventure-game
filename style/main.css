@@ -438,11 +438,16 @@ doesn't show. */
   color: #9ac8ff;
 }
 
-/* Spell chips in the spell drop-down */
+/* Spell chips in the spell drop-down: clicking one casts the spell */
 [data-screen="game"] [data-spells] .spell-item {
   padding: 0.15em 0.4em;
   border-radius: 0.3em;
   background: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+
+[data-screen="game"] [data-spells] .spell-item:hover {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 /* Character Images Styles */

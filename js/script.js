@@ -119,6 +119,14 @@ const recallChoices = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// Spell-cast event
+// ---------------------------------------------------------------------------
+// A reusable event that expects the player to cast a spell through the spell
+// menu (the bottom-right drop-down) before the story advances. See the
+// `SpellEvent` label below: any point in the script can wait for a spell with
+// 'jump SpellEvent', and casting branches by the spell's id, like a decision.
+
 monogatari.script({
   // The game starts here: the player begins in the black room.
   'Start': [
@@ -199,6 +207,44 @@ monogatari.script({
       },
     },
     'centered ...something about light.',
+    'jump SpellEvent',
+  ],
+
+  // The spell-cast event: the message shows, the game waits for the player
+  // to click a spell in the spell menu, and the cast branches by the spell's
+  // id. Add new spells by adding a branch line below and a matching
+  // `Cast<Spell>` label.
+  'SpellEvent': [
+    'centered now try casting a spell...',
+    {
+      'Function': {
+        'Apply': () => {
+          // Wait for a click on a spell in the spell menu.
+          monogatari.spells.awaitCast();
+          return false;
+        },
+        'Revert': () => {
+          monogatari.spells.cancelAwait();
+        },
+      },
+    },
+    {
+      'Conditional': {
+        // The id of the cast spell picks the branch, like a decision.
+        'Condition': () => monogatari.spells.lastCast(),
+        'light': 'jump CastLight',
+        // Future spells, e.g.:
+        // 'shield': 'jump CastShield',
+        'False': 'jump SpellEvent',
+      },
+    },
+  ],
+
+  // Where the story goes after a spell is cast. Each spell gets its own
+  // label; this is where its effect and the next transition live.
+  'CastLight': [
+    'show scene #1a1a1a with fadeIn',
+    'centered Some light enters the room.',
     'end',
   ],
 });

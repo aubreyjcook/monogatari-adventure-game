@@ -476,6 +476,9 @@ const writeSpells = (spells) => {
   monogatari.storage({ [SPELLS_KEY]: spells });
 };
 
+// Whether the story is currently waiting for the player to cast a spell.
+let castPending = false;
+
 // Draws the spell drop-down in the bottom-right HUD column.
 const renderSpells = (column) => {
   const screen = document.querySelector('[data-screen="game"]');
@@ -521,9 +524,15 @@ const renderSpells = (column) => {
     panel.classList.toggle('open');
   };
 
-  // Clicks on the menu shouldn't advance the game behind it.
+  // Clicking a spell casts it; clicks never advance the game behind the menu.
   panel.onclick = (event) => {
     event.stopPropagation();
+
+    const chip = event.target.closest('.spell-item[data-spell]');
+
+    if (chip) {
+      monogatari.spells.cast(chip.getAttribute('data-spell'));
+    }
   };
 };
 
@@ -534,6 +543,39 @@ monogatari.spells = {
 
   // Whether the player knows a spell, e.g. monogatari.spells.has('light').
   has: (id) => typeof readSpells().known[id] !== 'undefined',
+
+  // Records that a spell was cast: stores the id and counts, and - when the
+  // story is waiting for a cast (a spell event) - continues the script.
+  cast: (id) => {
+    const spells = readSpells();
+    spells.lastCast = id;
+
+    if (typeof spells.casts !== 'object' || spells.casts === null) {
+      spells.casts = {};
+    }
+
+    spells.casts[id] = (typeof spells.casts[id] === 'number' ? spells.casts[id] : 0) + 1;
+    writeSpells(spells);
+
+    if (castPending) {
+      castPending = false;
+      monogatari.next();
+    }
+  },
+
+  // The id of the spell cast last, if any.
+  lastCast: () => readSpells().lastCast,
+
+  // Called by a spell event: the story now waits for the player to cast a
+  // spell through the spell menu.
+  awaitCast: () => {
+    castPending = true;
+  },
+
+  // Cancels a pending spell event (rollback, new game).
+  cancelAwait: () => {
+    castPending = false;
+  },
 
   // Teaches the player a spell and redraws the menu.
   learn: (id, spell) => {
@@ -834,12 +876,13 @@ const setupLegalLinks = () => {
 $_ready(() => {
   // 2. Inside the $_ready function:
 
-  // Starting a new game closes the reader, hides the HUD and resets the
-  // choice menus.
+  // Starting a new game closes the reader, hides the HUD, resets the choice
+  // menus and cancels any pending spell event.
   monogatari.on('click', '[data-action="start"]', () => {
     closeReader();
     monogatari.hud.hide();
     monogatari.choices.reset();
+    monogatari.spells.cancelAwait();
   });
 
   monogatari.init('#monogatari').then(() => {

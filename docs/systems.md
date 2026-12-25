@@ -239,6 +239,42 @@ player remembers how to make light).
 
 ---
 
+## Spell-cast events
+
+A reusable scripting event that expects the player to cast a spell through
+the **spell menu** before the story advances. Defined as the `SpellEvent`
+label in `js/script.js`, with the waiting logic in `js/main.js`.
+
+- Jump to it anywhere with `'jump SpellEvent'`: it shows
+  "now try casting a spell..." and the game waits.
+- The player casts by opening the spell drop-down (bottom-right) and clicking
+  a spell chip. The click records the cast
+  (`monogatari.spells.cast(id)` / `monogatari.spells.lastCast()`) and
+  continues the script.
+- The `Conditional` after the wait branches by the spell's id — exactly like
+  a decision — and jumps to that spell's `Cast<Spell>` label.
+- The wait is cancelled on rollback (`Revert` calls
+  `monogatari.spells.cancelAwait()`) and on new games.
+
+Adding a new spell to the event:
+
+```js
+// in the SpellEvent Conditional (js/script.js), add one branch line:
+'shield': 'jump CastShield',
+
+// and anywhere in the script, the branch that casting it leads to:
+'CastShield': [
+  'show scene #1a1a1a with fadeIn',
+  'centered A barrier shimmers around you.',
+  'end',
+],
+```
+
+`CastLight` is the current example: it transitions to a slightly brighter
+scene and shows "Some light enters the room."
+
+---
+
 ## Reader system
 
 Defined in `js/main.js` under the `Reader` section. A standardized reading UI
