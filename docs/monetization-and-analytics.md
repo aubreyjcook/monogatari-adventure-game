@@ -3,7 +3,8 @@
 This document covers everything needed to run the monetization (Google
 AdSense), analytics (Netlify), legal pages and deployment configuration.
 Game systems (inventory, spells, HUD, etc.) are documented separately in
-[systems.md](systems.md).
+[systems.md](systems.md), and search engine optimization in
+[seo.md](seo.md).
 
 ---
 

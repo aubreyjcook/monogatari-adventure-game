@@ -15,6 +15,8 @@ const INCLUDE = [
   'contact.html',
   'privacy.html',
   'ads.txt',
+  'robots.txt',
+  'sitemap.xml',
 ];
 
 // Clean output directory

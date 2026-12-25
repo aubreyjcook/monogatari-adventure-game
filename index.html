@@ -4,36 +4,41 @@
 
   <head prefix="og: http://ogp.me/ns#">
 
-    <title>Monogatari Adventure Game</title> <!--Up to 60-70 Characters. Optimal Format: Primary Keyword - Secondary Keyword | Brand Name-->
+    <title>Free Adventure Fantasy Game | Monogatari Adventure Game</title>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; script-src 'self' 'unsafe-eval' blob: https://pagead2.googlesyndication.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://netlify-rum.netlify.app; script-src-elem blob: 'self' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://netlify-rum.netlify.app; frame-src https://googleads.g.doubleclick.net https://*.googlesyndication.com">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; script-src 'self' 'unsafe-eval' blob: 'sha256-cmERxZb8BfFxXaIg0I2gifWcpmiOm8TXIOFQoJNkJAc=' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://netlify-rum.netlify.app; script-src-elem blob: 'self' 'sha256-cmERxZb8BfFxXaIg0I2gifWcpmiOm8TXIOFQoJNkJAc=' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://netlify-rum.netlify.app; frame-src https://googleads.g.doubleclick.net https://*.googlesyndication.com">
     <!-- The CSP allows the AdSense hosts plus netlify-rum.netlify.app, the
-         script Netlify's Real User Monitoring injects. Netlify's Web Analytics
-         itself is collected server-side at the CDN and needs no allowances. -->
-    <meta name="description" content=""> <!--Page description. No longer than 155 characters.-->
-    <meta name="keywords" content="">
+         script Netlify's Real User Monitoring injects, and - via its sha256
+         hash - the inline JSON-LD structured data block. Netlify's Web
+         Analytics itself is collected server-side at the CDN and needs no
+         allowances. -->
+    <meta name="description" content="Play this free adventure fantasy game in your browser: explore a dark room, recover lost memories, cast spells and meet spirits.">
+    <meta name="keywords" content="free adventure fantasy game, adventure game, fantasy game, free fantasy game, browser game, visual novel">
+    <meta name="robots" content="index, follow">
     <meta name="author" content=""> <!--Name of the author.-->
 
     <!--Facebook Meta Tags-->
-    <meta property="og:image" content="" /> <!--URL of Image to show-->
-    <meta property="og:description" content="" /> <!--Page Description-->
-    <meta property="og:site_name" content="" /> <!--The Name Here-->
+    <meta property="og:title" content="Free Adventure Fantasy Game | Monogatari Adventure Game" />
+    <meta property="og:description" content="Play this free adventure fantasy game in your browser: explore a dark room, recover lost memories, cast spells and meet spirits." />
+    <!-- Replace og:url, og:image and og:site_name with the production domain
+         and a 1200x630 social image before launch -->
     <meta property="og:url" content="" /> <!--The Web main URL-->
-    <meta property="og:title" content="" /> <!--The Title Here-->
+    <meta property="og:image" content="" /> <!--URL of Image to show-->
+    <meta property="og:site_name" content="" /> <!--The Name Here-->
 
     <!--Google Meta Tags-->
-    <meta itemprop="name" content=""> <!--The Name or Title Here-->
-    <meta itemprop="description" content=""> <!--Page Description-->
+    <meta itemprop="name" content="Monogatari Adventure Game"> <!--The Name or Title Here-->
+    <meta itemprop="description" content="Play this free adventure fantasy game in your browser: explore a dark room, recover lost memories, cast spells and meet spirits."> <!--Page Description-->
     <meta itemprop="image" content=""> <!--URL of Image to show-->
 
     <!--Twitter Meta Tags - You"ll have to validate your website here: https://dev.twitter.com/docs/cards/validation/validator-->
     <meta name="twitter:card" content="summary_large_image"> <!--Content Card Type-->
     <meta name="twitter:domain" content=""> <!--Your web"s domain-->
     <meta name="twitter:site" content="@"> <!--@publisher-->
-    <meta name="twitter:title" content=""> <!--Page Title-->
-    <meta name="twitter:description" content=""> <!--Page description less than 200 characters-->
+    <meta name="twitter:title" content="Free Adventure Fantasy Game | Monogatari Adventure Game"> <!--Page Title-->
+    <meta name="twitter:description" content="Play this free adventure fantasy game in your browser: explore a dark room, recover lost memories, cast spells and meet spirits."> <!--Page description less than 200 characters-->
     <meta name="twitter:creator" content="@"> <!--@author-->
     <meta name="twitter:image:src" content=""> <!--URL of Image to show-->
 
@@ -83,13 +88,39 @@
     <script src="./js/storage.js"></script>
     <script src="./js/script.js"></script>
     <script src="./js/main.js"></script>
+
+    <!-- Structured data for search engines (the CSP allows exactly this
+         inline block through its sha256 hash) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "VideoGame",
+      "name": "Monogatari Adventure Game",
+      "description": "A free adventure fantasy game played in the browser. Explore a dark room, recover lost memories, cast spells and meet spirits in a story-driven fantasy adventure.",
+      "genre": ["Adventure", "Fantasy"],
+      "playMode": "SinglePlayer",
+      "applicationCategory": "Game",
+      "operatingSystem": "Any",
+      "gamePlatform": ["Web browser"],
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    }
+    </script>
   </head>
 
   <body>
 
+    <!-- Screen-reader only page heading (SEO + accessibility) -->
+    <h1 class="visually-hidden">Free Adventure Fantasy Game</h1>
+
     <!-- Fallback when JavaScript is not available -->
     <noscript>
       <div class="middle text--center">
+        <h2>Free Adventure Fantasy Game</h2>
+        <p>Play this free adventure fantasy game in your browser: explore a dark room, recover lost memories, cast spells and meet spirits in a story-driven fantasy adventure.</p>
         <h2>JavaScript Disabled or not Supported.</h2>
         <small>To play this game, please enable JavaScript executing or use a different browser.</small>
       </div>

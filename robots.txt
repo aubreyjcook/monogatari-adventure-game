@@ -1,0 +1,9 @@
+# Robots exclusion for search engines
+#
+# Replace https://example.com with the site's production domain before launch
+# (the sitemap URL below must point at the real domain).
+
+User-agent: *
+Allow: /
+
+Sitemap: https://example.com/sitemap.xml
