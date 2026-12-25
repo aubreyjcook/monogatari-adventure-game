@@ -1,0 +1,415 @@
+# Game Systems Reference
+
+This document describes every custom system added to the game so far, where each
+one lives, and — most importantly — how to modify the inventory and spell
+systems to add new items and spells.
+
+## File map
+
+| File | Purpose |
+| --- | --- |
+| `js/script.js` | The story: labels, dialog lines, choice menus, progress events |
+| `js/main.js` | All custom systems (inventory, spells, player, HUD, choices, reader) and their APIs |
+| `js/options.js` | Engine settings (storage adapter, screens, aspect ratio, etc.) |
+| `style/main.css` | All custom UI styling (panels, drop-downs, reader, choice buttons) |
+| `index.html` | Page shell, screens, engine scripts |
+
+All systems store their data in the engine's persistent storage
+(`monogatari.storage(...)`), which is saved with save files. Storage keys:
+
+| Storage key | Contents |
+| --- | --- |
+| `inventory` | `{ <itemId>: <item> }` — the player's items |
+| `spells` | `{ known: { <spellId>: <spell> } }` — spells the player knows |
+| `player` | `{ hp, maxHp, sp, maxSp }` — core attributes |
+| `playerData` | `{ name, age, ... }` — free-form profile fields |
+| `hud` | `{ visible: { spells, inventory, attributes } }` — per-part visibility flags |
+| `choices` | `{ unlocked: { <optionId>: true }, loopCount: 0 }` — choice progression |
+
+---
+
+## The HUD (three parts, one flag each)
+
+The game UI is split into three independently gated parts:
+
+| Part | Flag | Placement | Form |
+| --- | --- | --- | --- |
+| `spells` | `hud.visible.spells` | Bottom-right column, **first (top)** | Drop-down menu |
+| `inventory` | `hud.visible.inventory` | Bottom-right column, **second (below)** | Drop-down menu |
+| `attributes` | `hud.visible.attributes` | Top-right column | Always-open panel (Name, Age, HP, SP) |
+
+The bottom-right column sits in the bottom part of the screen, just above the
+quick menu bar on desktop widths (601px+). Spells and inventory are collapsible
+drop-downs: clicking the header toggles the item list; they start collapsed.
+
+### HUD API (`js/main.js`)
+
+```js
+monogatari.hud.show('spells');      // reveal one part
+monogatari.hud.show();              // reveal all parts
+monogatari.hud.hide('inventory');   // hide one part
+monogatari.hud.hide();              // hide all parts
+monogatari.hud.visible('attributes') // -> true/false
+monogatari.hud.refresh();           // redraw according to the flags
+```
+
+- All three flags default to `false` (hidden). The story reveals them one at a
+  time at different steps — currently the spell menu is revealed in the
+  `Remembered` label with `monogatari.hud.show('spells')`.
+- Clicking **Start** on the main menu hides all parts and resets choices, so
+  every new game starts with a clean, hidden HUD.
+- Old saves with the previous single `visible: true/false` flag are migrated
+  automatically to the per-part shape.
+
+---
+
+## Inventory system
+
+Defined in `js/main.js` under the `Inventory` section. Items are keyed by id:
+
+```js
+inventory = {
+  note: {
+    name: 'note',
+    description: 'A folded note with something written inside.',
+    text: '...written content...',
+  },
+};
+```
+
+### Item fields
+
+| Field | Meaning |
+| --- | --- |
+| `name` | What the inventory chip shows (any string) |
+| `description` | Free-form flavor text (not displayed yet, kept for later) |
+| `text` | One body of readable text — makes the item **readable** |
+| `pages` | Array of strings — multi-page readable content (books, journals) |
+
+An item with `text` or `pages` automatically gets a book icon in the inventory,
+and clicking it opens the **reader** UI (see below).
+
+### Inventory API
+
+```js
+monogatari.inventory.items();              // all items, keyed by id
+monogatari.inventory.add(id, item);        // add an item
+monogatari.inventory.remove(id);           // remove an item
+monogatari.inventory.refresh();            // redraw the inventory drop-down
+```
+
+### Adding a new item
+
+**Option A — a starting item** (every new player gets it): add it to the
+seeding block in the init function of `js/main.js`:
+
+```js
+// Give new players their starting inventory: a single note.
+if (typeof monogatari.storage(INVENTORY_KEY) === 'undefined') {
+  writeInventory({
+    note: { /* ... */ },
+    key: {
+      name: 'key',
+      description: 'A small brass key.',
+      // no text or pages -> not readable, no book icon
+    },
+  });
+}
+```
+
+Existing saves keep their inventory, so this only affects brand-new players.
+
+**Option B — an item gained during the story** (the normal case): call the API
+from any story event — a `Function` statement, a choice's `onChosen`, etc.:
+
+```js
+// inside js/script.js
+{
+  'Function': {
+    'Apply': () => {
+      monogatari.inventory.add('journal', {
+        name: 'journal',
+        description: 'A leather-bound journal.',
+        pages: [
+          'Day 1: The room is black. I can remember nothing.',
+          'Day 2: I found a note. It knows things I do not.',
+        ],
+      });
+    },
+    'Revert': () => {},
+  },
+},
+```
+
+The journal above is multi-page: the reader shows Previous/Next buttons and a
+page counter automatically. To write a plain single-page document, use `text:`
+instead of `pages:` (newlines become paragraphs).
+
+---
+
+## Spells system
+
+Defined in `js/main.js` under the `Spells` section. Spells are keyed by id
+under `known`:
+
+```js
+spells = {
+  known: {
+    light: {
+      name: 'light',
+      description: 'A simple light spell. Its use will come later.',
+    },
+  },
+};
+```
+
+### Spell fields
+
+| Field | Meaning |
+| --- | --- |
+| `name` | What the spell chip shows |
+| `description` | Free-form text (kept for later, e.g. casting effects or tooltips) |
+
+Add fields as needed later (e.g. `cost` in SP) — the system stores whatever
+object you pass.
+
+### Spells API
+
+```js
+monogatari.spells.known();               // all known spells, keyed by id
+monogatari.spells.has('light');          // does the player know this spell?
+monogatari.spells.learn(id, spell);      // teach a spell (and redraw the menu)
+monogatari.spells.forget(id);            // remove a spell
+monogatari.spells.refresh();             // redraw the spell drop-down
+```
+
+### Adding a new spell
+
+**Option A — known from the start**: add it to `DEFAULT_SPELLS` in `js/main.js`:
+
+```js
+const DEFAULT_SPELLS = {
+  known: {
+    light: { /* ... */ },
+    shield: {
+      name: 'shield',
+      description: 'A barrier of hardened air.',
+    },
+  },
+};
+```
+
+Like the starting inventory, this only seeds spells for new players (the
+storage key is created once). Existing saves will not automatically get it —
+for those, teach it explicitly or bump/wipe the save during development.
+
+**Option B — learned during the story** (the normal case):
+
+```js
+// inside js/script.js, at the story step where the spell is learned
+{
+  'Function': {
+    'Apply': () => {
+      monogatari.spells.learn('shield', {
+        name: 'shield',
+        description: 'A barrier of hardened air.',
+      });
+    },
+    'Revert': () => {},
+  },
+},
+```
+
+The spell menu itself only appears once its HUD flag is on:
+
+```js
+monogatari.hud.show('spells');
+```
+
+The player always *starts* knowing `light`, but the menu stays hidden until
+the story reveals it (currently in the `Remembered` label, the moment the
+player remembers how to make light).
+
+---
+
+## Reader system
+
+Defined in `js/main.js` under the `Reader` section. A standardized reading UI
+for the text content of items — notes now, books and journals later.
+
+- Opens over the game screen with a backdrop, title header, scrollable body,
+  and a **×** close button. Multi-page content gets Previous/Next buttons and
+  a page counter. The player can close and reopen it freely; nothing is
+  consumed.
+- Reader clicks/keypresses are isolated from the game, so reading never
+  advances the dialog behind it.
+- Closing happens on **Start** and on new games.
+
+### Reader API
+
+```js
+monogatari.reader.open('note');   // open an inventory item's content
+monogatari.reader.close();        // close it
+monogatari.reader.isOpen();       // true/false
+```
+
+To make any future item readable, just give it `text` or `pages` — the
+inventory marks it with a book icon and clicking it opens the reader. No
+other wiring needed.
+
+---
+
+## Player attributes and profile
+
+Defined in `js/main.js` (Player / Player Data sections).
+
+```js
+monogatari.player.stats();        // { hp, maxHp, sp, maxSp }
+monogatari.player.hp();           // current HP
+monogatari.player.sp();           // current SP
+monogatari.player.setHp(n);       // clamped to 0..maxHp
+monogatari.player.setSp(n);       // clamped to 0..maxSp
+monogatari.player.refresh();
+
+monogatari.playerData.data();             // { name, age, ... }
+monogatari.playerData.get('name');
+monogatari.playerData.set('name', 'Ada');
+monogatari.playerData.assign({ name: 'Ada', age: 24 });
+monogatari.playerData.refresh();
+```
+
+`name` and `age` start unassigned (shown as `—` in the panel) and are meant to
+be assigned by a later input process. Values are HTML-escaped before display.
+
+---
+
+## Progressive choices system
+
+Defined in `js/main.js` (Choices section) and used throughout `js/script.js`.
+
+Choice options are declared once with a `Condition` that checks the unlock
+registry; the engine hides options whose condition isn't met. Progress events
+call `monogatari.choices.unlock(id)`, and a loop counter drives events like
+the recall scene.
+
+```js
+monogatari.choices.unlocked('remember');   // is this option unlocked?
+monogatari.choices.unlock('remember');     // reveal it in the menus
+monogatari.choices.loopCount();            // loop picks so far
+monogatari.choices.countLoop();            // +1 loop pick
+monogatari.choices.recalled();             // loopCount >= RECALL_AFTER
+monogatari.choices.reset();                // lock everything, reset counter
+monogatari.choices.available();            // currently unlocked ids
+```
+
+`RECALL_AFTER` (currently `4`) controls how many loop picks it takes for the
+recall scene to occur.
+
+### Adding a new choice option
+
+Declare it once in the shared menu object in `js/script.js`, gated by its id:
+
+```js
+const optionPushWall = {
+  'Text': 'Push the wall.',
+  'Do': 'jump AfterPushWall',
+  'Condition': () => monogatari.choices.unlocked('pushWall'),
+  'onChosen': () => { clearCenteredDialog(); },
+  'onRevert': () => {},
+};
+
+const startRoomChoices = {
+  'Choice': {
+    'Dialog': 'centered What do you want to do?',
+    'Remember': optionRemember,
+    'RubHead': optionRubHead,
+    'PushWall': optionPushWall,
+  },
+};
+```
+
+Then unlock it at the story event that should reveal it:
+
+```js
+{ 'Function': { 'Apply': () => monogatari.choices.unlock('pushWall'), 'Revert': () => {} } },
+```
+
+Unlocks persist with saves and are not undone by rollback (progress semantics);
+only a new game (Start) resets them.
+
+---
+
+## Current story flow
+
+```
+Start
+ └─ StartRoom          black room, "You wake up in a black room.",
+    "You feel disoriented."  → unlocks 'remember'
+    menu: [Try to remember how you got here.]          (only option)
+        │ (first pick enters the loop: unlocks 'rubHead', no count)
+        ▼
+ Remember / RubHead    ("...You can't remember anything..." /
+    "You feel your head, but nothing happens.")
+    menu: [remember, rub head]  ← every pick here counts
+        │ (after RECALL_AFTER loop picks)
+        ▼
+ Recall               "You start to recall something..."
+    "...You remember that you know a way to make... Light?"
+    menu: [Remember how to make light.]               (old options cleared)
+        │
+        ▼
+ Remembered           "You remember..."
+    → monogatari.hud.show('spells')   ← spell menu appears (light)
+    "...something about light."
+    → end
+```
+
+---
+
+## Styling hooks (`style/main.css`)
+
+| Element | Selector |
+| --- | --- |
+| Attributes panel (top-right) | `[data-screen="game"] [data-hud-right]`, `[data-player]` |
+| Bottom-right drop-down column | `[data-screen="game"] [data-hud-bottom]` |
+| Drop-down headers / bodies | `.dropdown-header`, `.dropdown-body`, `.open`, `.dropdown-chevron` |
+| Inventory chips | `[data-inventory] .inventory-item`, `.readable` (book icon via `::before`) |
+| Spell chips | `[data-spells] .spell-item` |
+| Choice buttons | `[data-component="choice-container"] button`, per-option icons via `button[data-choice="..."]` |
+| Reader | `[data-screen="game"] [data-reader]` and its `.reader-*` children |
+| Centered story text | `[data-component="centered-dialog"]` |
+| Main menu centering | `[data-screen="main"] main-menu` |
+
+All panels use the same frosted-glass recipe (translucent black + blur + thin
+white border) so they stay readable over any scene color.
+
+---
+
+## Quick recipes
+
+**Reveal a HUD part at a story step**
+
+```js
+{ 'Function': { 'Apply': () => monogatari.hud.show('inventory'), 'Revert': () => {} } },
+```
+
+**Teach a spell at a story step**
+
+```js
+{ 'Function': { 'Apply': () => monogatari.spells.learn('shield', { name: 'shield', description: '...' }), 'Revert': () => {} } },
+```
+
+**Hand the player a readable item at a story step**
+
+```js
+{ 'Function': { 'Apply': () => monogatari.inventory.add('journal', { name: 'journal', text: 'Day 1...' }), 'Revert': () => {} } },
+```
+
+**Unlock a new choice option at a story step**
+
+```js
+{ 'Function': { 'Apply': () => monogatari.choices.unlock('pushWall'), 'Revert': () => {} } },
+```
+
+Everything above is reverted-safe: the `Revert` no-ops keep rollback working
+while the changes themselves persist as story progress.
