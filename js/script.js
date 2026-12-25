@@ -143,6 +143,19 @@ const dialogChoices = {
       'onChosen': clearCenteredDialog,
       'onRevert': () => {},
     },
+    // Topics the conversation has unlocked. Each topic is one option: it only
+    // shows once monogatari.dialog.canAsk(id) is true, and picking it switches
+    // the conversation to the topic's lines.
+    'TopicVoid': {
+      'Text': 'The void?',
+      'Do': 'jump DialogLoop',
+      'Condition': () => monogatari.dialog.canAsk('void'),
+      'onChosen': () => {
+        clearCenteredDialog();
+        monogatari.dialog.askTopic('void');
+      },
+      'onRevert': () => {},
+    },
     'Exit': {
       'Text': 'Exit',
       // Replaced by monogatari.dialog.begin() with the conversation's return
@@ -320,11 +333,11 @@ monogatari.script({
     spiritChoices,
   ],
 
-  // After the conversation with the spirit ends.
+  // After the conversation with the spirit ends. It lingers, so the player
+  // can talk to it again - new topics appear as conversations reveal them.
   'AfterSpirit': [
-    'hide character spirit with fadeOut',
-    'centered The spirit leaves.',
-    'end',
+    'centered The spirit lingers in the faint light.',
+    spiritChoices,
   ],
 
   // The conversation loop: shows the current line, then the Talk/Exit choice.

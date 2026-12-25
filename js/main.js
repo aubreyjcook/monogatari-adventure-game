@@ -820,22 +820,38 @@ monogatari.reader = {
 // ---------------------------------------------------------------------------
 // Dialog (conversations)
 // ---------------------------------------------------------------------------
-// Talking to entities. Register entities with names and lines, then start a
-// conversation anywhere in the story: the conversation shows the entity's
-// lines one by one, and after each line the player picks 'Talk' (next line)
-// or 'Exit' (leave the conversation and jump back to where the story left
-// off).
+// Talking to entities. Register entities with names, lines and optional
+// topics, then start a conversation anywhere in the story: the conversation
+// shows the entity's lines one by one, and after each line the player picks
+// 'Talk' (next line), any unlocked topic (ask about it) or 'Exit' (leave the
+// conversation and jump back to where the story left off). Topics unlock as
+// the story progresses, e.g. after a conversation mentions something.
 
-// The conversation that is open right now: { id, returnLabel, line }.
+// The conversation that is open right now:
+// { id, returnLabel, line, topic }.
 let dialogState = null;
 
 const dialogEntities = {};
+
+const DIALOG_KEY = 'dialog';
+
+// The dialog progress kept in storage:
+// { unlocked: { '<entity>.<topic>': true } }.
+const readDialogProgress = () => {
+  const progress = monogatari.storage(DIALOG_KEY);
+  return typeof progress === 'object' && progress !== null ? progress : { unlocked: {} };
+};
+
+const writeDialogProgress = (progress) => {
+  monogatari.storage({ [DIALOG_KEY]: progress });
+};
 
 // The dialog system API. It drives the shared dialogChoices statement in
 // js/script.js: the menu's prompt and its Exit jump are filled in when a
 // conversation begins.
 monogatari.dialog = {
-  // Registers a talkable entity: { name, lines: [...] }.
+  // Registers a talkable entity:
+  // { name, lines: [...], topics: { id: { lines: [...], unlockOnExit: true } } }.
   register: (id, entity) => {
     dialogEntities[id] = entity;
   },
@@ -850,7 +866,7 @@ monogatari.dialog = {
       return;
     }
 
-    dialogState = { id, returnLabel, line: 0 };
+    dialogState = { id, returnLabel, line: 0, topic: null };
 
     // The menu's prompt shows the first line, and its Exit option jumps back
     // to this conversation's own return label.
@@ -861,6 +877,16 @@ monogatari.dialog = {
   // Whether a conversation is open.
   open: () => dialogState !== null,
 
+  // The conversation's current lines: the topic's when one is open.
+  currentLines: () => {
+    if (!dialogState) {
+      return [];
+    }
+
+    const entity = dialogEntities[dialogState.id];
+    return dialogState.topic ? entity.topics[dialogState.topic].lines : entity.lines;
+  },
+
   // Moves the conversation to the next line (the last line repeats).
   next: () => {
     if (!dialogState) {
@@ -868,13 +894,67 @@ monogatari.dialog = {
     }
 
     const entity = dialogEntities[dialogState.id];
-    dialogState.line = Math.min(dialogState.line + 1, entity.lines.length - 1);
-    dialogChoices.Choice.Dialog = `centered ${escapeHtml(entity.name)}: ${escapeHtml(entity.lines[dialogState.line])}`;
+    const lines = monogatari.dialog.currentLines();
+    dialogState.line = Math.min(dialogState.line + 1, lines.length - 1);
+    dialogChoices.Choice.Dialog = `centered ${escapeHtml(entity.name)}: ${escapeHtml(lines[dialogState.line])}`;
   },
 
-  // Ends the conversation.
+  // Ends the conversation. Topics marked unlockOnExit unlock here, so the
+  // next conversation offers them.
   end: () => {
+    if (dialogState) {
+      const entity = dialogEntities[dialogState.id];
+
+      if (entity && entity.topics) {
+        Object.entries(entity.topics).forEach(([topicId, topic]) => {
+          if (topic.unlockOnExit === true) {
+            monogatari.dialog.unlockTopic(dialogState.id, topicId);
+          }
+        });
+      }
+    }
+
     dialogState = null;
+  },
+
+  // Unlocks a topic so the conversation menu offers it.
+  unlockTopic: (entityId, topicId) => {
+    const progress = readDialogProgress();
+    progress.unlocked[`${entityId}.${topicId}`] = true;
+    writeDialogProgress(progress);
+  },
+
+  // Whether the current conversation can offer a topic right now.
+  canAsk: (topicId) => {
+    if (!dialogState || dialogState.topic === topicId) {
+      return false;
+    }
+
+    return readDialogProgress().unlocked[`${dialogState.id}.${topicId}`] === true;
+  },
+
+  // Switches the conversation to one of the entity's topics.
+  askTopic: (topicId) => {
+    if (!dialogState) {
+      return;
+    }
+
+    const entity = dialogEntities[dialogState.id];
+    const topic = entity.topics ? entity.topics[topicId] : undefined;
+
+    if (!topic) {
+      monogatari.debug.log(`Dialog: entity '${dialogState.id}' has no topic '${topicId}'`);
+      return;
+    }
+
+    dialogState.topic = topicId;
+    dialogState.line = 0;
+    dialogChoices.Choice.Dialog = `centered ${escapeHtml(entity.name)}: ${escapeHtml(topic.lines[0])}`;
+  },
+
+  // Locks every topic again: a new game starts fresh.
+  reset: () => {
+    writeDialogProgress({ unlocked: {} });
   },
 };
 
@@ -888,12 +968,23 @@ monogatari.dialog.register('voice', {
   ],
 });
 
-// The spirit that arrives after the light spell is cast.
+// The spirit that arrives after the light spell is cast. Its first talk
+// mentions the void, which unlocks the 'void' topic for later talks.
 monogatari.dialog.register('spirit', {
   name: 'Spirit',
   lines: [
     'This place is the void.',
   ],
+  topics: {
+    void: {
+      lines: [
+        'The void is what the room floats in.',
+        'It takes what the room lets go.',
+        'Do not listen to it for long.',
+      ],
+      unlockOnExit: true,
+    },
+  },
 });
 
 // ---------------------------------------------------------------------------
@@ -988,6 +1079,7 @@ $_ready(() => {
     monogatari.choices.reset();
     monogatari.spells.cancelAwait();
     monogatari.dialog.end();
+    monogatari.dialog.reset();
   });
 
   monogatari.init('#monogatari').then(() => {
@@ -1035,6 +1127,11 @@ $_ready(() => {
     // The player starts knowing the light spell.
     if (typeof monogatari.storage(SPELLS_KEY) === 'undefined') {
       writeSpells({ ...DEFAULT_SPELLS });
+    }
+
+    // The dialog topics start locked: conversations unlock them.
+    if (typeof monogatari.storage(DIALOG_KEY) === 'undefined') {
+      writeDialogProgress({ unlocked: {} });
     }
 
     renderHud();

@@ -281,16 +281,60 @@ Talking to entities. Defined in `js/main.js` (`monogatari.dialog`) with the
 `DialogLoop`/`DialogNext` labels and the shared `dialogChoices` menu in
 `js/script.js`.
 
-- Register a talkable entity: `monogatari.dialog.register(id, { name, lines })`.
+- Register a talkable entity:
+  `monogatari.dialog.register(id, { name, lines, topics })`.
 - Start a conversation from any choice option: call
   `monogatari.dialog.begin(id, returnLabel)` in its `onChosen` and use
   `'jump DialogLoop'` as its `Do`.
 - The conversation shows the entity's lines one at a time; after each line
-  the player gets the two options **Talk** (next line; the last line repeats)
-  and **Exit** (leave and jump back to `returnLabel`, which `begin()` wires
-  into the Exit option automatically).
+  the player gets **Talk** (next line; the last line repeats), any unlocked
+  **topics**, and **Exit** (leave and jump back to `returnLabel`, which
+  `begin()` wires into the Exit option automatically).
 - `monogatari.dialog.end()` clears the conversation state (also called on new
-  games).
+  games), and `monogatari.dialog.reset()` locks all topics again for a new
+  game.
+
+### Topics
+
+Topics are extra questions that appear in the conversation menu once they are
+unlocked. An entity declares them:
+
+```js
+monogatari.dialog.register('spirit', {
+  name: 'Spirit',
+  lines: ['This place is the void.'],
+  topics: {
+    void: {
+      lines: [
+        'The void is what the room floats in.',
+        'It takes what the room lets go.',
+      ],
+      unlockOnExit: true, // unlocks when the conversation ends
+    },
+  },
+});
+```
+
+Then a matching option is declared once in `dialogChoices`
+(`js/script.js`), gated by `canAsk`:
+
+```js
+'TopicVoid': {
+  'Text': 'The void?',
+  'Do': 'jump DialogLoop',
+  'Condition': () => monogatari.dialog.canAsk('void'),
+  'onChosen': () => {
+    clearCenteredDialog();
+    monogatari.dialog.askTopic('void');
+  },
+  'onRevert': () => {},
+},
+```
+
+API: `unlockTopic(entityId, topicId)` (unlock at any story event),
+`canAsk(topicId)` (condition for the option), `askTopic(topicId)` (switch the
+conversation to the topic's lines). The current example: the spirit's first
+talk mentions the void and unlocks "The void?" for every later talk.
 
 Example — a choice that talks to the demo entity `voice` and returns to
 `AfterTalk` when the player exits:
