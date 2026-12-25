@@ -47,7 +47,13 @@ monogatari.assets('scenes', {
 
 // Define the Characters
 monogatari.characters({
-
+  'spirit': {
+    name: 'Spirit',
+    color: '#5b5b5b',
+    sprites: {
+      default: 'spirit.png',
+    },
+  },
 });
 
 // Clear the centered prompt when a choice is picked, before its jump runs,
@@ -146,6 +152,22 @@ const dialogChoices = {
       'onChosen': () => {
         clearCenteredDialog();
         monogatari.dialog.end();
+      },
+      'onRevert': () => {},
+    },
+  },
+};
+
+// The choice the player gets when the spirit arrives.
+const spiritChoices = {
+  'Choice': {
+    'Dialog': 'centered What do you want to do?',
+    'TalkToSpirit': {
+      'Text': 'Talk to the spirit.',
+      'Do': 'jump DialogLoop',
+      'onChosen': () => {
+        clearCenteredDialog();
+        monogatari.dialog.begin('spirit', 'AfterSpirit');
       },
       'onRevert': () => {},
     },
@@ -288,6 +310,16 @@ monogatari.script({
       },
     },
     'centered You check around on your person. You remember you have something with you...',
+    'show character spirit default with fadeIn',
+    'centered A faint gray shape drifts into view.',
+    'centered Spirit: You... you can see me?',
+    spiritChoices,
+  ],
+
+  // After the conversation with the spirit ends.
+  'AfterSpirit': [
+    'hide character spirit with fadeOut',
+    'centered The spirit fades back into the dark.',
     'end',
   ],
 

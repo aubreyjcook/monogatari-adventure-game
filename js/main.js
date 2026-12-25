@@ -863,6 +863,17 @@ monogatari.dialog.register('voice', {
   ],
 });
 
+// The spirit that arrives after the light spell is cast.
+monogatari.dialog.register('spirit', {
+  name: 'Spirit',
+  lines: [
+    'I have waited so long in the dark...',
+    'You cast the light. You brought it back.',
+    'The room keeps many things. It kept me.',
+    'Come find me again when the light fades.',
+  ],
+});
+
 // ---------------------------------------------------------------------------
 // Ads
 // ---------------------------------------------------------------------------
