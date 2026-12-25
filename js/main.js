@@ -106,9 +106,22 @@ monogatari.hud = {
 // Inventory
 // ---------------------------------------------------------------------------
 // The inventory is kept in the game's storage so it persists with saves. The
-// only starting item is a note, which does nothing special yet.
+// only starting item is a note, which can be read through the reader UI.
 
 const INVENTORY_KEY = 'inventory';
+
+// The starting note's written content.
+const NOTE_TEXT = [
+  'A folded note, the paper soft from being handled many times.',
+  '',
+  'In a shaky hand, it reads:',
+  '',
+  '"If you are reading this, you have been here before.',
+  'The black room keeps what it takes.',
+  'Do not trust the voice that asks your name."',
+  '',
+  'The rest of the note is torn away.',
+].join('\n');
 
 const readInventory = () => {
   const inventory = monogatari.storage(INVENTORY_KEY);
@@ -140,9 +153,21 @@ const renderInventory = () => {
   panel.innerHTML = `
     <div class="inventory-title">Inventory</div>
     <div class="inventory-items">
-      ${Object.values(items).map((item) => `<div class="inventory-item">${item.name}</div>`).join('')}
+      ${Object.entries(items).map(([id, item]) => {
+        const readable = itemPages(item) !== null;
+        return `<div class="inventory-item${readable ? ' readable' : ''}" data-item="${id}">${escapeHtml(item.name)}</div>`;
+      }).join('')}
     </div>
   `;
+
+  // Readable items open the reader when clicked.
+  panel.onclick = (event) => {
+    const chip = event.target.closest('.inventory-item.readable');
+
+    if (chip) {
+      openReader(chip.getAttribute('data-item'));
+    }
+  };
 };
 
 // The inventory API the rest of the game can use.
@@ -310,8 +335,140 @@ monogatari.playerData = {
   refresh: renderHud,
 };
 
+// ---------------------------------------------------------------------------
+// Reader
+// ---------------------------------------------------------------------------
+// A standardized UI for reading the text content of inventory items: notes,
+// books, journals, etc. An item is readable when it has a `text` string or a
+// `pages` array of strings. Open it with monogatari.reader.open(id), or by
+// clicking a readable item in the inventory panel. The player can close and
+// reopen it at will.
+
+// The item the reader is showing right now: { id, page }.
+let readerState = null;
+
+// Returns the pages of a readable item, or null when it has no text.
+const itemPages = (item) => {
+  if (typeof item === 'object' && item !== null) {
+    if (Array.isArray(item.pages)) {
+      return item.pages.map((page) => String(page));
+    }
+
+    if (typeof item.text === 'string') {
+      return [item.text];
+    }
+  }
+
+  return null;
+};
+
+// Removes the reading UI.
+const closeReader = () => {
+  const screen = document.querySelector('[data-screen="game"]');
+
+  screen?.querySelector('[data-reader]')?.remove();
+  readerState = null;
+};
+
+// Opens the reading UI on an item's content.
+const openReader = (itemId) => {
+  const item = readInventory()[itemId];
+  const pages = itemPages(item);
+
+  if (!item) {
+    monogatari.debug.log(`Reader: there is no item '${itemId}' in the inventory`);
+    return;
+  }
+
+  if (pages === null) {
+    monogatari.debug.log(`Reader: item '${itemId}' has no text to read`);
+    return;
+  }
+
+  const screen = document.querySelector('[data-screen="game"]');
+
+  if (!screen) {
+    return;
+  }
+
+  // Close whatever the reader was showing.
+  closeReader();
+
+  readerState = { id: itemId, page: 0 };
+
+  const overlay = document.createElement('div');
+  overlay.setAttribute('data-reader', '');
+  screen.appendChild(overlay);
+
+  // Draws the current page into the reader.
+  const draw = () => {
+    const page = readerState ? readerState.page : 0;
+    const pageCount = pages.length;
+    const title = typeof item.name === 'string' ? escapeHtml(item.name) : '—';
+    const paragraphs = pages[page]
+      .split('\n')
+      .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
+      .join('');
+
+    overlay.innerHTML = `
+      <div class="reader-backdrop" data-action="close"></div>
+      <div class="reader-panel">
+        <div class="reader-header">
+          <div class="reader-title">${title}</div>
+          <button class="reader-close" data-action="close" title="Close">&times;</button>
+        </div>
+        <div class="reader-body">${paragraphs}</div>
+        ${pageCount > 1 ? `
+        <div class="reader-footer">
+          <button class="reader-nav" data-action="prev" ${page === 0 ? 'disabled' : ''}>Previous</button>
+          <span class="reader-page">${page + 1} / ${pageCount}</span>
+          <button class="reader-nav" data-action="next" ${page === pageCount - 1 ? 'disabled' : ''}>Next</button>
+        </div>
+        ` : ''}
+      </div>
+    `;
+  };
+
+  // Handle the reader's own clicks without advancing the game behind it.
+  overlay.addEventListener('click', (event) => {
+    event.stopPropagation();
+
+    const action = event.target.closest('[data-action]')?.getAttribute('data-action');
+
+    if (action === 'close') {
+      closeReader();
+    } else if (action === 'prev' && readerState && readerState.page > 0) {
+      readerState.page -= 1;
+      draw();
+    } else if (action === 'next' && readerState && readerState.page < pages.length - 1) {
+      readerState.page += 1;
+      draw();
+    }
+  });
+
+  // Keep keyboard shortcuts (like space to advance) from reaching the game
+  // while the reader is open.
+  overlay.addEventListener('keydown', (event) => {
+    event.stopPropagation();
+  });
+
+  draw();
+};
+
+// The reader API the rest of the game can use.
+monogatari.reader = {
+  open: openReader,
+  close: closeReader,
+  isOpen: () => readerState !== null,
+};
+
 $_ready(() => {
   // 2. Inside the $_ready function:
+
+  // Starting a new game closes the reader.
+  monogatari.on('click', '[data-action="start"]', () => {
+    closeReader();
+  });
 
   monogatari.init('#monogatari').then(() => {
     // 3. Inside the init function:
@@ -321,9 +478,17 @@ $_ready(() => {
       writeInventory({
         note: {
           name: 'note',
-          description: 'A folded note. It does nothing special yet.',
+          description: 'A folded note with something written inside.',
+          text: NOTE_TEXT,
         },
       });
+    }
+
+    // Older saves may have the note without its written content: add it back.
+    const inventory = readInventory();
+    if (inventory.note && typeof inventory.note.text === 'undefined') {
+      inventory.note.text = NOTE_TEXT;
+      writeInventory(inventory);
     }
 
     // Give new players their starting attributes: 100/100 HP and 30/30 SP.
@@ -342,5 +507,8 @@ $_ready(() => {
     }
 
     renderHud();
+
+    // A new game starts with the reader closed.
+    closeReader();
   });
 });

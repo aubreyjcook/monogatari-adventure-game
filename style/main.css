@@ -220,6 +220,132 @@ doesn't show. */
   background: rgba(255, 255, 255, 0.08);
 }
 
+/* Readable inventory items open the reader when clicked */
+[data-screen="game"] [data-inventory] .inventory-item.readable {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+[data-screen="game"] [data-inventory] .inventory-item.readable:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Small book icon marking readable items */
+[data-screen="game"] [data-inventory] .inventory-item.readable::before {
+  content: "";
+  flex: none;
+  width: 1em;
+  height: 1em;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20448%20512'%3E%3Cpath%20fill%3D'black'%20d%3D'M384%20512L96%20512c-53%200-96-43-96-96L0%2096C0%2043%2043%200%2096%200L400%200c26.5%200%2048%2021.5%2048%2048l0%20288c0%2020.9-13.4%2038.7-32%2045.3l0%2066.7c17.7%200%2032%2014.3%2032%2032s-14.3%2032-32%2032l-32%200zM96%20384c-17.7%200-32%2014.3-32%2032s14.3%2032%2032%2032l256%200%200-64-256%200zm32-232c0%2013.3%2010.7%2024%2024%2024l176%200c13.3%200%2024-10.7%2024-24s-10.7-24-24-24l-176%200c-13.3%200-24%2010.7-24%2024zm24%2072c-13.3%200-24%2010.7-24%2024s10.7%2024%2024%2024l176%200c13.3%200%2024-10.7%2024-24s-10.7-24-24-24l-176%200z'%2F%3E%3C%2Fsvg%3E") no-repeat center / contain;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20448%20512'%3E%3Cpath%20fill%3D'black'%20d%3D'M384%20512L96%20512c-53%200-96-43-96-96L0%2096C0%2043%2043%200%2096%200L400%200c26.5%200%2048%2021.5%2048%2048l0%20288c0%2020.9-13.4%2038.7-32%2045.3l0%2066.7c17.7%200%2032%2014.3%2032%2032s-14.3%2032-32%2032l-32%200zM96%20384c-17.7%200-32%2014.3-32%2032s14.3%2032%2032%2032l256%200%200-64-256%200zm32-232c0%2013.3%2010.7%2024%2024%2024l176%200c13.3%200%2024-10.7%2024-24s-10.7-24-24-24l-176%200c-13.3%200-24%2010.7-24%2024zm24%2072c-13.3%200-24%2010.7-24%2024s10.7%2024%2024%2024l176%200c13.3%200%2024-10.7%2024-24s-10.7-24-24-24l-176%200z'%2F%3E%3C%2Fsvg%3E") no-repeat center / contain;
+}
+
+/* Standardized reading UI for text content: notes, books, journals */
+[data-screen="game"] [data-reader] {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+[data-screen="game"] [data-reader] .reader-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+}
+
+[data-screen="game"] [data-reader] .reader-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(42rem, 90%);
+  max-height: 80%;
+  padding: 1rem 1.25rem;
+  background: rgba(30, 30, 34, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.6em;
+  color: #f2f2f2;
+  text-align: left;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+[data-screen="game"] [data-reader] .reader-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  padding-bottom: 0.5em;
+}
+
+[data-screen="game"] [data-reader] .reader-title {
+  font-weight: bold;
+  font-size: 1.15rem;
+}
+
+[data-screen="game"] [data-reader] .reader-close {
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+  padding: 0 0.25em;
+  cursor: pointer;
+}
+
+[data-screen="game"] [data-reader] .reader-close:hover {
+  color: #ff9a9a;
+}
+
+[data-screen="game"] [data-reader] .reader-body {
+  overflow-y: auto;
+  margin: 0.75rem 0;
+}
+
+[data-screen="game"] [data-reader] .reader-body p {
+  margin: 0 0 0.75em;
+  line-height: 1.6;
+}
+
+[data-screen="game"] [data-reader] .reader-body p:last-child {
+  margin-bottom: 0;
+}
+
+[data-screen="game"] [data-reader] .reader-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  padding-top: 0.5em;
+}
+
+[data-screen="game"] [data-reader] .reader-nav {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.4em;
+  padding: 0.3em 0.8em;
+  cursor: pointer;
+}
+
+[data-screen="game"] [data-reader] .reader-nav:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+[data-screen="game"] [data-reader] .reader-nav:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+[data-screen="game"] [data-reader] .reader-page {
+  opacity: 0.75;
+  font-size: 0.9rem;
+}
+
 /* Player attributes panel shown on the game screen */
 [data-screen="game"] [data-player] {
   position: absolute;
