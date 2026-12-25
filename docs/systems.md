@@ -275,6 +275,45 @@ scene and shows "Some light enters the room."
 
 ---
 
+## Dialog (conversations)
+
+Talking to entities. Defined in `js/main.js` (`monogatari.dialog`) with the
+`DialogLoop`/`DialogNext` labels and the shared `dialogChoices` menu in
+`js/script.js`.
+
+- Register a talkable entity: `monogatari.dialog.register(id, { name, lines })`.
+- Start a conversation from any choice option: call
+  `monogatari.dialog.begin(id, returnLabel)` in its `onChosen` and use
+  `'jump DialogLoop'` as its `Do`.
+- The conversation shows the entity's lines one at a time; after each line
+  the player gets the two options **Talk** (next line; the last line repeats)
+  and **Exit** (leave and jump back to `returnLabel`, which `begin()` wires
+  into the Exit option automatically).
+- `monogatari.dialog.end()` clears the conversation state (also called on new
+  games).
+
+Example — a choice that talks to the demo entity `voice` and returns to
+`AfterTalk` when the player exits:
+
+```js
+{
+  'Choice': {
+    'Dialog': 'centered What do you want to do?',
+    'TalkToVoice': {
+      'Text': 'Talk to the voice.',
+      'Do': 'jump DialogLoop',
+      'onChosen': () => {
+        clearCenteredDialog();
+        monogatari.dialog.begin('voice', 'AfterTalk');
+      },
+      'onRevert': () => {},
+    },
+  },
+},
+```
+
+---
+
 ## Reader system
 
 Defined in `js/main.js` under the `Reader` section. A standardized reading UI

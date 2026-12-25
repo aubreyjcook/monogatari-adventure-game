@@ -793,6 +793,77 @@ monogatari.reader = {
 };
 
 // ---------------------------------------------------------------------------
+// Dialog (conversations)
+// ---------------------------------------------------------------------------
+// Talking to entities. Register entities with names and lines, then start a
+// conversation anywhere in the story: the conversation shows the entity's
+// lines one by one, and after each line the player picks 'Talk' (next line)
+// or 'Exit' (leave the conversation and jump back to where the story left
+// off).
+
+// The conversation that is open right now: { id, returnLabel, line }.
+let dialogState = null;
+
+const dialogEntities = {};
+
+// The dialog system API. It drives the shared dialogChoices statement in
+// js/script.js: the menu's prompt and its Exit jump are filled in when a
+// conversation begins.
+monogatari.dialog = {
+  // Registers a talkable entity: { name, lines: [...] }.
+  register: (id, entity) => {
+    dialogEntities[id] = entity;
+  },
+
+  // Prepares a conversation with an entity and fills the shared choice menu.
+  // Call it from a choice's onChosen right before its Do jumps to DialogLoop.
+  begin: (id, returnLabel) => {
+    const entity = dialogEntities[id];
+
+    if (!entity) {
+      monogatari.debug.log(`Dialog: there is no entity '${id}'`);
+      return;
+    }
+
+    dialogState = { id, returnLabel, line: 0 };
+
+    // The menu's prompt shows the first line, and its Exit option jumps back
+    // to this conversation's own return label.
+    dialogChoices.Choice.Dialog = `centered ${escapeHtml(entity.name)}: ${escapeHtml(entity.lines[0])}`;
+    dialogChoices.Choice.Exit.Do = `jump ${returnLabel}`;
+  },
+
+  // Whether a conversation is open.
+  open: () => dialogState !== null,
+
+  // Moves the conversation to the next line (the last line repeats).
+  next: () => {
+    if (!dialogState) {
+      return;
+    }
+
+    const entity = dialogEntities[dialogState.id];
+    dialogState.line = Math.min(dialogState.line + 1, entity.lines.length - 1);
+    dialogChoices.Choice.Dialog = `centered ${escapeHtml(entity.name)}: ${escapeHtml(entity.lines[dialogState.line])}`;
+  },
+
+  // Ends the conversation.
+  end: () => {
+    dialogState = null;
+  },
+};
+
+// The demo entity. Register your own entities the same way.
+monogatari.dialog.register('voice', {
+  name: 'The Voice',
+  lines: [
+    'Who... who is there?',
+    'You should not be here.',
+    'Leave, before the room remembers you too.',
+  ],
+});
+
+// ---------------------------------------------------------------------------
 // Ads
 // ---------------------------------------------------------------------------
 // Google AdSense placeholders. The publisher id is defined once here; replace
@@ -877,12 +948,13 @@ $_ready(() => {
   // 2. Inside the $_ready function:
 
   // Starting a new game closes the reader, hides the HUD, resets the choice
-  // menus and cancels any pending spell event.
+  // menus, cancels any pending spell event and ends any conversation.
   monogatari.on('click', '[data-action="start"]', () => {
     closeReader();
     monogatari.hud.hide();
     monogatari.choices.reset();
     monogatari.spells.cancelAwait();
+    monogatari.dialog.end();
   });
 
   monogatari.init('#monogatari').then(() => {

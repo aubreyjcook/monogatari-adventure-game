@@ -120,6 +120,39 @@ const recallChoices = {
 };
 
 // ---------------------------------------------------------------------------
+// Dialog system
+// ---------------------------------------------------------------------------
+// Talking to an entity. Begin a conversation from any choice: call
+// monogatari.dialog.begin(entityId, returnLabel) in the option's onChosen and
+// 'jump DialogLoop' as its Do. After each line the player picks 'Talk' (next
+// line) or 'Exit' (back to returnLabel, set automatically by begin()).
+
+const dialogChoices = {
+  'Choice': {
+    // Filled in by monogatari.dialog.begin() / next() with the current line.
+    'Dialog': 'centered ...',
+    'Talk': {
+      'Text': 'Talk',
+      'Do': 'jump DialogNext',
+      'onChosen': clearCenteredDialog,
+      'onRevert': () => {},
+    },
+    'Exit': {
+      'Text': 'Exit',
+      // Replaced by monogatari.dialog.begin() with the conversation's return
+      // label. Conversations are only reachable through begin(), which sets
+      // it before the menu ever shows.
+      'Do': 'jump DialogLoop',
+      'onChosen': () => {
+        clearCenteredDialog();
+        monogatari.dialog.end();
+      },
+      'onRevert': () => {},
+    },
+  },
+};
+
+// ---------------------------------------------------------------------------
 // Spell-cast event
 // ---------------------------------------------------------------------------
 // A reusable event that expects the player to cast a spell through the spell
@@ -256,5 +289,23 @@ monogatari.script({
     },
     'centered You check around on your person. You remember you have something with you...',
     'end',
+  ],
+
+  // The conversation loop: shows the current line, then the Talk/Exit choice.
+  'DialogLoop': [
+    dialogChoices,
+  ],
+
+  // 'Talk': move to the next line and show the menu again.
+  'DialogNext': [
+    {
+      'Function': {
+        'Apply': () => {
+          monogatari.dialog.next();
+        },
+        'Revert': () => {},
+      },
+    },
+    'jump DialogLoop',
   ],
 });
