@@ -298,7 +298,8 @@ monogatari.inventory = {
 // Player
 // ---------------------------------------------------------------------------
 // The player's core attributes, kept in the game's storage so they persist
-// with saves. Both start full: 100/100 HP and 30/30 SP.
+// with saves. HP and SP start full (100/100 and 30/30); the player starts
+// with 0 coins.
 
 const PLAYER_KEY = 'player';
 
@@ -307,20 +308,21 @@ const DEFAULT_PLAYER = {
   maxHp: 100,
   sp: 30,
   maxSp: 30,
+  coins: 0,
 };
 
 const readPlayer = () => {
   const player = monogatari.storage(PLAYER_KEY);
-  return typeof player === 'object' && player !== null ? player : { ...DEFAULT_PLAYER };
+  return typeof player === 'object' && player !== null ? { ...DEFAULT_PLAYER, ...player } : { ...DEFAULT_PLAYER };
 };
 
 const writePlayer = (player) => {
   monogatari.storage({ [PLAYER_KEY]: player });
 };
 
-// Draws the player's profile (name, age) and attributes (HP, SP) on the game
-// screen, in the right-hand HUD column. Unassigned profile fields show as a
-// dash until another process assigns them.
+// Draws the player's profile (name, age) and attributes (HP, SP, coins) on
+// the game screen, in the right-hand HUD column. Unassigned profile fields
+// show as a dash until another process assigns them.
 const renderPlayer = () => {
   const screen = document.querySelector('[data-screen="game"]');
 
@@ -356,6 +358,7 @@ const renderPlayer = () => {
     <div class="player-stat age">Age: ${shown(data.age)}</div>
     <div class="player-stat hp">HP ${player.hp}/${player.maxHp}</div>
     <div class="player-stat sp">SP ${player.sp}/${player.maxSp}</div>
+    <div class="player-stat coins">Coins: ${player.coins}</div>
   `;
 
   // Clicks on the panel shouldn't advance the game behind it.
@@ -371,6 +374,7 @@ monogatari.player = {
 
   hp: () => readPlayer().hp,
   sp: () => readPlayer().sp,
+  coins: () => readPlayer().coins,
 
   // Sets HP, clamped between 0 and the maximum.
   setHp: (hp) => {
@@ -388,6 +392,33 @@ monogatari.player = {
     writePlayer(player);
     renderHud();
     return player.sp;
+  },
+
+  // Sets the coins to an exact amount (never below 0).
+  setCoins: (coins) => {
+    const player = readPlayer();
+    player.coins = Math.max(0, Math.floor(coins));
+    writePlayer(player);
+    renderHud();
+    return player.coins;
+  },
+
+  // Gives the player coins.
+  addCoins: (amount) => {
+    return monogatari.player.setCoins(readPlayer().coins + Math.floor(amount));
+  },
+
+  // Spends coins: refuses (returns false) when the player can't afford it.
+  spendCoins: (amount) => {
+    const cost = Math.floor(amount);
+    const player = readPlayer();
+
+    if (player.coins < cost) {
+      return false;
+    }
+
+    monogatari.player.setCoins(player.coins - cost);
+    return true;
   },
 
   // Redraws the player panel.
@@ -989,7 +1020,8 @@ $_ready(() => {
       writeInventory(inventory);
     }
 
-    // Give new players their starting attributes: 100/100 HP and 30/30 SP.
+    // Give new players their starting attributes: 100/100 HP, 30/30 SP and
+    // 0 coins.
     if (typeof monogatari.storage(PLAYER_KEY) === 'undefined') {
       writePlayer({ ...DEFAULT_PLAYER });
     }

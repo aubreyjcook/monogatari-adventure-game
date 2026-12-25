@@ -28,7 +28,7 @@ All systems store their data in the engine's persistent storage
 | --- | --- |
 | `inventory` | `{ <itemId>: <item> }` — the player's items |
 | `spells` | `{ known: { <spellId>: <spell> } }` — spells the player knows |
-| `player` | `{ hp, maxHp, sp, maxSp }` — core attributes |
+| `player` | `{ hp, maxHp, sp, maxSp, coins }` — core attributes and money |
 | `playerData` | `{ name, age, ... }` — free-form profile fields |
 | `hud` | `{ visible: { spells, inventory, attributes } }` — per-part visibility flags |
 | `choices` | `{ unlocked: { <optionId>: true }, loopCount: 0 }` — choice progression |
@@ -346,11 +346,15 @@ other wiring needed.
 Defined in `js/main.js` (Player / Player Data sections).
 
 ```js
-monogatari.player.stats();        // { hp, maxHp, sp, maxSp }
+monogatari.player.stats();        // { hp, maxHp, sp, maxSp, coins }
 monogatari.player.hp();           // current HP
 monogatari.player.sp();           // current SP
 monogatari.player.setHp(n);       // clamped to 0..maxHp
 monogatari.player.setSp(n);       // clamped to 0..maxSp
+monogatari.player.coins();        // current coins
+monogatari.player.setCoins(n);    // exact amount, never below 0
+monogatari.player.addCoins(n);    // give coins (floors to integers)
+monogatari.player.spendCoins(n);  // returns true when paid, false if unaffordable
 monogatari.player.refresh();
 
 monogatari.playerData.data();             // { name, age, ... }
@@ -359,6 +363,9 @@ monogatari.playerData.set('name', 'Ada');
 monogatari.playerData.assign({ name: 'Ada', age: 24 });
 monogatari.playerData.refresh();
 ```
+
+The player starts with **0 coins**; `coins` defaults are merged into older
+saves automatically. Coins display in the attributes panel (gold, under SP).
 
 `name` and `age` start unassigned (shown as `—` in the panel) and are meant to
 be assigned by a later input process. Values are HTML-escaped before display.

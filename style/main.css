@@ -438,6 +438,10 @@ doesn't show. */
   color: #9ac8ff;
 }
 
+[data-screen="game"] [data-player] .player-stat.coins {
+  color: #ffd27a;
+}
+
 /* Spell chips in the spell drop-down: clicking one casts the spell */
 [data-screen="game"] [data-spells] .spell-item {
   padding: 0.15em 0.4em;
