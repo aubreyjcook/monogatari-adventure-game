@@ -7,4 +7,4 @@
 # AdSense publisher id — the same one used in js/main.js (AD_CLIENT).
 #
 # Line format: <ad system domain>, <publisher account id>, <account type>, <certification id>
-google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
+google.com, pub-7735668247315605, DIRECT, f08c47fec0942fa0
