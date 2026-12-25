@@ -220,6 +220,42 @@ doesn't show. */
   background: rgba(255, 255, 255, 0.08);
 }
 
+/* Player attributes panel shown on the game screen */
+[data-screen="game"] [data-player] {
+  position: absolute;
+  right: 1rem;
+  top: calc(var(--quick-menu-height) + 0.75rem);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  padding: 0.5em 0.8em;
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.5em;
+  color: #fff;
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+/* On larger screens the quick menu bar moves to the bottom, so the panel
+   can sit at the very top */
+@media screen and (min-width: 37.56255em) {
+  [data-screen="game"] [data-player] {
+    top: 1rem;
+  }
+}
+
+[data-screen="game"] [data-player] .player-stat.hp {
+  color: #ff9a9a;
+}
+
+[data-screen="game"] [data-player] .player-stat.sp {
+  color: #9ac8ff;
+}
+
 /* Character Images Styles */
 [data-screen="game"] [data-character] {
 

@@ -101,6 +101,84 @@ monogatari.inventory = {
   refresh: renderInventory,
 };
 
+// ---------------------------------------------------------------------------
+// Player
+// ---------------------------------------------------------------------------
+// The player's core attributes, kept in the game's storage so they persist
+// with saves. Both start full: 100/100 HP and 30/30 SP.
+
+const PLAYER_KEY = 'player';
+
+const DEFAULT_PLAYER = {
+  hp: 100,
+  maxHp: 100,
+  sp: 30,
+  maxSp: 30,
+};
+
+const readPlayer = () => {
+  const player = monogatari.storage(PLAYER_KEY);
+  return typeof player === 'object' && player !== null ? player : { ...DEFAULT_PLAYER };
+};
+
+const writePlayer = (player) => {
+  monogatari.storage({ [PLAYER_KEY]: player });
+};
+
+// Draws the player's HP and SP on the game screen.
+const renderPlayer = () => {
+  const screen = document.querySelector('[data-screen="game"]');
+
+  if (!screen) {
+    return;
+  }
+
+  let panel = screen.querySelector('[data-player]');
+
+  if (!panel) {
+    panel = document.createElement('div');
+    panel.setAttribute('data-player', '');
+    screen.appendChild(panel);
+  }
+
+  const player = readPlayer();
+
+  panel.innerHTML = `
+    <div class="player-stat hp">HP ${player.hp}/${player.maxHp}</div>
+    <div class="player-stat sp">SP ${player.sp}/${player.maxSp}</div>
+  `;
+};
+
+// The player API the rest of the game can use.
+monogatari.player = {
+  // The current attributes: { hp, maxHp, sp, maxSp }.
+  stats: readPlayer,
+
+  hp: () => readPlayer().hp,
+  sp: () => readPlayer().sp,
+
+  // Sets HP, clamped between 0 and the maximum.
+  setHp: (hp) => {
+    const player = readPlayer();
+    player.hp = Math.max(0, Math.min(player.maxHp, hp));
+    writePlayer(player);
+    renderPlayer();
+    return player.hp;
+  },
+
+  // Sets SP, clamped between 0 and the maximum.
+  setSp: (sp) => {
+    const player = readPlayer();
+    player.sp = Math.max(0, Math.min(player.maxSp, sp));
+    writePlayer(player);
+    renderPlayer();
+    return player.sp;
+  },
+
+  // Redraws the player panel.
+  refresh: renderPlayer,
+};
+
 $_ready(() => {
   // 2. Inside the $_ready function:
 
@@ -117,6 +195,12 @@ $_ready(() => {
       });
     }
 
+    // Give new players their starting attributes: 100/100 HP and 30/30 SP.
+    if (typeof monogatari.storage(PLAYER_KEY) === 'undefined') {
+      writePlayer({ ...DEFAULT_PLAYER });
+    }
+
+    renderPlayer();
     renderInventory();
   });
 });
