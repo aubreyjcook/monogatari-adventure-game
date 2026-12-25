@@ -186,7 +186,19 @@ monogatari.script({
 
   // Placeholder destination for the "I remember!" option.
   'Remembered': [
-    'centered You remember that you know a way to make light...',
+    'centered You remember...',
+    {
+      // Progress: reaching the point where the player remembers how to make
+      // light reveals the spell menu. The other HUD parts are revealed at
+      // their own steps.
+      'Function': {
+        'Apply': () => {
+          monogatari.hud.show('spells');
+        },
+        'Revert': () => {},
+      },
+    },
+    'centered ...something about light.',
     'end',
   ],
 });

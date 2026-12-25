@@ -181,16 +181,31 @@ doesn't show. */
 
 }
 
-/* Inventory panel shown on the game screen */
-[data-screen="game"] [data-inventory] {
+/* Bottom-right HUD column holding the spell and inventory drop-downs */
+[data-screen="game"] [data-hud-bottom] {
   position: absolute;
-  left: 1rem;
-  top: calc(var(--quick-menu-height) + 0.75rem);
+  right: 1rem;
+  bottom: 1rem;
   z-index: 12;
   display: flex;
   flex-direction: column;
-  gap: 0.35em;
-  padding: 0.5em 0.8em;
+  gap: 0.5em;
+  align-items: flex-end;
+}
+
+/* On larger screens the quick menu bar sits at the bottom, so the column
+   sits just above it */
+@media screen and (min-width: 37.56255em) {
+  [data-screen="game"] [data-hud-bottom] {
+    bottom: calc(var(--quick-menu-height) + 1rem);
+  }
+}
+
+/* The spell and inventory drop-down menus */
+[data-screen="game"] [data-hud-bottom] [data-spells],
+[data-screen="game"] [data-hud-bottom] [data-inventory] {
+  display: flex;
+  flex-direction: column;
   background: rgba(0, 0, 0, 0.45);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
@@ -199,19 +214,52 @@ doesn't show. */
   color: #fff;
   font-size: 0.9rem;
   text-align: left;
+  overflow: hidden;
 }
 
-/* On larger screens the quick menu bar moves to the bottom, so the panel
-   can sit at the very top */
-@media screen and (min-width: 37.56255em) {
-  [data-screen="game"] [data-inventory] {
-    top: 1rem;
-  }
-}
-
-[data-screen="game"] [data-inventory] .inventory-title {
+[data-screen="game"] [data-hud-bottom] .dropdown-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  background: transparent;
+  border: none;
+  color: #fff;
   font-weight: bold;
-  opacity: 0.85;
+  font-size: 0.9rem;
+  padding: 0.4em 0.7em;
+  cursor: pointer;
+}
+
+[data-screen="game"] [data-hud-bottom] .dropdown-header:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+[data-screen="game"] [data-hud-bottom] .dropdown-chevron {
+  opacity: 0.7;
+  transition: transform 0.15s ease;
+}
+
+[data-screen="game"] [data-hud-bottom] .open .dropdown-chevron {
+  transform: rotate(180deg);
+}
+
+[data-screen="game"] [data-hud-bottom] .dropdown-body {
+  display: none;
+  flex-direction: column;
+  gap: 0.25em;
+  padding: 0 0.5em 0.5em;
+}
+
+[data-screen="game"] [data-hud-bottom] .open .dropdown-body {
+  display: flex;
+}
+
+[data-screen="game"] [data-hud-bottom] .inventory-items,
+[data-screen="game"] [data-hud-bottom] .spells-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
 }
 
 [data-screen="game"] [data-inventory] .inventory-item {
@@ -346,7 +394,7 @@ doesn't show. */
   font-size: 0.9rem;
 }
 
-/* Right-hand HUD column holding the player attributes and the spell menu */
+/* Top-right HUD column holding the player attributes */
 [data-screen="game"] [data-hud-right] {
   position: absolute;
   right: 1rem;
@@ -390,27 +438,7 @@ doesn't show. */
   color: #9ac8ff;
 }
 
-/* Spell menu panel */
-[data-screen="game"] [data-spells] {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35em;
-  padding: 0.5em 0.8em;
-  background: rgba(0, 0, 0, 0.45);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 0.5em;
-  color: #fff;
-  font-size: 0.9rem;
-  text-align: right;
-}
-
-[data-screen="game"] [data-spells] .spells-title {
-  font-weight: bold;
-  opacity: 0.85;
-}
-
+/* Spell chips in the spell drop-down */
 [data-screen="game"] [data-spells] .spell-item {
   padding: 0.15em 0.4em;
   border-radius: 0.3em;

@@ -45,26 +45,57 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
 // ---------------------------------------------------------------------------
 // HUD
 // ---------------------------------------------------------------------------
-// The HUD (inventory and player panels) is hidden by default. The flag below
-// controls when it becomes displayed; the story can flip it later with
-// monogatari.hud.show() / monogatari.hud.hide().
+// The HUD is split into three parts — spells, inventory and attributes — each
+// with its own visibility flag, so the story can reveal them one at a time at
+// different steps: monogatari.hud.show('spells'), monogatari.hud.hide('spells')
+// and so on. Calling show() or hide() without a part acts on every part.
 
 const HUD_KEY = 'hud';
 
+const HUD_PARTS = ['spells', 'inventory', 'attributes'];
+
 const DEFAULT_HUD = {
-  visible: false,
+  visible: {
+    spells: false,
+    inventory: false,
+    attributes: false,
+  },
 };
 
 const readHud = () => {
   const hud = monogatari.storage(HUD_KEY);
-  return typeof hud === 'object' && hud !== null ? hud : { ...DEFAULT_HUD };
+
+  if (typeof hud === 'object' && hud !== null && typeof hud.visible === 'object' && hud.visible !== null) {
+    return hud;
+  }
+
+  // Older saves kept a single flag for the whole HUD.
+  if (typeof hud === 'object' && hud !== null && typeof hud.visible === 'boolean') {
+    return {
+      visible: {
+        spells: hud.visible,
+        inventory: hud.visible,
+        attributes: hud.visible,
+      },
+    };
+  }
+
+  return { ...DEFAULT_HUD };
 };
 
 const writeHud = (hud) => {
   monogatari.storage({ [HUD_KEY]: hud });
 };
 
-// Draws or removes the HUD panels according to the flag.
+// Sets one part's flag and redraws the HUD.
+const setHudPart = (part, value) => {
+  const hud = readHud();
+  hud.visible[part] = value;
+  writeHud(hud);
+  renderHud();
+};
+
+// Draws or removes the HUD parts according to their flags.
 const renderHud = () => {
   const screen = document.querySelector('[data-screen="game"]');
 
@@ -72,34 +103,79 @@ const renderHud = () => {
     return;
   }
 
-  if (readHud().visible === true) {
-    renderInventory();
+  const visible = readHud().visible;
+
+  // Attributes: the top-right panel.
+  if (visible.attributes === true) {
     renderPlayer();
-    renderSpells();
   } else {
-    screen.querySelector('[data-inventory]')?.remove();
     screen.querySelector('[data-hud-right]')?.remove();
+  }
+
+  // Spells and inventory: the bottom-right drop-downs.
+  if (visible.spells === true || visible.inventory === true) {
+    let column = screen.querySelector('[data-hud-bottom]');
+
+    if (!column) {
+      column = document.createElement('div');
+      column.setAttribute('data-hud-bottom', '');
+      screen.appendChild(column);
+    }
+
+    if (visible.spells === true) {
+      renderSpells(column);
+    } else {
+      column.querySelector('[data-spells]')?.remove();
+    }
+
+    if (visible.inventory === true) {
+      renderInventory(column);
+    } else {
+      column.querySelector('[data-inventory]')?.remove();
+    }
+  } else {
+    screen.querySelector('[data-hud-bottom]')?.remove();
   }
 };
 
-// The HUD flag API the rest of the game can use.
+// The HUD flags API the rest of the game can use.
 monogatari.hud = {
-  // Whether the HUD is currently set to be displayed.
-  visible: () => readHud().visible === true,
+  // Whether a part is currently set to be displayed.
+  visible: (part) => readHud().visible[part] === true,
 
-  // Displays the HUD (and keeps it displayed from now on).
-  show: () => {
-    writeHud({ visible: true });
-    renderHud();
+  // Displays a part (or every part when none is given).
+  show: (part) => {
+    if (typeof part === 'undefined') {
+      const hud = readHud();
+
+      HUD_PARTS.forEach((each) => {
+        hud.visible[each] = true;
+      });
+
+      writeHud(hud);
+      renderHud();
+    } else {
+      setHudPart(part, true);
+    }
   },
 
-  // Hides the HUD.
-  hide: () => {
-    writeHud({ visible: false });
-    renderHud();
+  // Hides a part (or every part when none is given).
+  hide: (part) => {
+    if (typeof part === 'undefined') {
+      const hud = readHud();
+
+      HUD_PARTS.forEach((each) => {
+        hud.visible[each] = false;
+      });
+
+      writeHud(hud);
+      renderHud();
+    } else {
+      setHudPart(part, false);
+    }
   },
 
-  // Redraws the HUD according to the flag.
+  // Redraws the HUD according to the flags.
   refresh: renderHud,
 };
 
@@ -133,36 +209,58 @@ const writeInventory = (inventory) => {
   monogatari.storage({ [INVENTORY_KEY]: inventory });
 };
 
-// Draws the inventory panel on the game screen.
-const renderInventory = () => {
+// Draws the inventory drop-down in the bottom-right HUD column.
+const renderInventory = (column) => {
   const screen = document.querySelector('[data-screen="game"]');
 
   if (!screen) {
     return;
   }
 
-  let panel = screen.querySelector('[data-inventory]');
+  if (!column) {
+    column = screen.querySelector('[data-hud-bottom]');
+
+    if (!column) {
+      column = document.createElement('div');
+      column.setAttribute('data-hud-bottom', '');
+      screen.appendChild(column);
+    }
+  }
+
+  let panel = column.querySelector('[data-inventory]');
 
   if (!panel) {
     panel = document.createElement('div');
     panel.setAttribute('data-inventory', '');
-    screen.appendChild(panel);
+    column.appendChild(panel);
   }
 
   const items = readInventory();
 
   panel.innerHTML = `
-    <div class="inventory-title">Inventory</div>
-    <div class="inventory-items">
-      ${Object.entries(items).map(([id, item]) => {
-        const readable = itemPages(item) !== null;
-        return `<div class="inventory-item${readable ? ' readable' : ''}" data-item="${id}">${escapeHtml(item.name)}</div>`;
-      }).join('')}
+    <button class="dropdown-header" data-toggle>
+      <span>Inventory</span>
+      <span class="dropdown-chevron">&#9662;</span>
+    </button>
+    <div class="dropdown-body">
+      <div class="inventory-items">
+        ${Object.entries(items).map(([id, item]) => {
+          const readable = itemPages(item) !== null;
+          return `<div class="inventory-item${readable ? ' readable' : ''}" data-item="${id}">${escapeHtml(item.name)}</div>`;
+        }).join('')}
+      </div>
     </div>
   `;
 
-  // Readable items open the reader when clicked.
+  // The header opens and closes the drop-down.
+  panel.querySelector('[data-toggle]').onclick = () => {
+    panel.classList.toggle('open');
+  };
+
+  // Clicks on the menu shouldn't advance the game behind it.
   panel.onclick = (event) => {
+    event.stopPropagation();
+
     const chip = event.target.closest('.inventory-item.readable');
 
     if (chip) {
@@ -259,6 +357,11 @@ const renderPlayer = () => {
     <div class="player-stat hp">HP ${player.hp}/${player.maxHp}</div>
     <div class="player-stat sp">SP ${player.sp}/${player.maxSp}</div>
   `;
+
+  // Clicks on the panel shouldn't advance the game behind it.
+  panel.onclick = (event) => {
+    event.stopPropagation();
+  };
 };
 
 // The player API the rest of the game can use.
@@ -349,9 +452,9 @@ monogatari.playerData = {
 // ---------------------------------------------------------------------------
 // The spells the player knows, kept in storage so they persist with saves.
 // The player starts knowing the light spell, and can learn more later with
-// monogatari.spells.learn(id, spell). The spell menu is part of the HUD, so
-// like the inventory and attribute menus it only appears once the HUD flag
-// is turned on.
+// monogatari.spells.learn(id, spell). The spell menu is part of the HUD: it
+// only appears once its own flag is turned on with
+// monogatari.hud.show('spells').
 
 const SPELLS_KEY = 'spells';
 
@@ -373,20 +476,22 @@ const writeSpells = (spells) => {
   monogatari.storage({ [SPELLS_KEY]: spells });
 };
 
-// Draws the spell menu in the right-hand HUD column.
-const renderSpells = () => {
+// Draws the spell drop-down in the bottom-right HUD column.
+const renderSpells = (column) => {
   const screen = document.querySelector('[data-screen="game"]');
 
   if (!screen) {
     return;
   }
 
-  let column = screen.querySelector('[data-hud-right]');
-
   if (!column) {
-    column = document.createElement('div');
-    column.setAttribute('data-hud-right', '');
-    screen.appendChild(column);
+    column = screen.querySelector('[data-hud-bottom]');
+
+    if (!column) {
+      column = document.createElement('div');
+      column.setAttribute('data-hud-bottom', '');
+      screen.appendChild(column);
+    }
   }
 
   let panel = column.querySelector('[data-spells]');
@@ -400,11 +505,26 @@ const renderSpells = () => {
   const spells = readSpells();
 
   panel.innerHTML = `
-    <div class="spells-title">Spells</div>
-    <div class="spells-items">
-      ${Object.entries(spells.known).map(([id, spell]) => `<div class="spell-item" data-spell="${id}">${escapeHtml(spell.name)}</div>`).join('')}
+    <button class="dropdown-header" data-toggle>
+      <span>Spells</span>
+      <span class="dropdown-chevron">&#9662;</span>
+    </button>
+    <div class="dropdown-body">
+      <div class="spells-items">
+        ${Object.entries(spells.known).map(([id, spell]) => `<div class="spell-item" data-spell="${id}">${escapeHtml(spell.name)}</div>`).join('')}
+      </div>
     </div>
   `;
+
+  // The header opens and closes the drop-down.
+  panel.querySelector('[data-toggle]').onclick = () => {
+    panel.classList.toggle('open');
+  };
+
+  // Clicks on the menu shouldn't advance the game behind it.
+  panel.onclick = (event) => {
+    event.stopPropagation();
+  };
 };
 
 // The spells API the rest of the game can use.
@@ -633,9 +753,11 @@ monogatari.reader = {
 $_ready(() => {
   // 2. Inside the $_ready function:
 
-  // Starting a new game closes the reader and resets the choice menus.
+  // Starting a new game closes the reader, hides the HUD and resets the
+  // choice menus.
   monogatari.on('click', '[data-action="start"]', () => {
     closeReader();
+    monogatari.hud.hide();
     monogatari.choices.reset();
   });
 
