@@ -345,6 +345,43 @@ conversation to the topic's lines). The current example: the spirit's first
 line mentions the void, and "The void?" appears in that same conversation's
 menu immediately.
 
+### Input lines
+
+A line can ask the player something: when the conversation is on that line,
+**Talk** leads to a story label instead of the next line. Give the line set an
+`inputLine: { index, label }` (on the entity for main lines, or on a topic for
+its lines), and add a label in `js/script.js` that shows the engine's `Input`
+statement, then continues the conversation:
+
+```js
+'AskName': [
+  {
+    'Input': {
+      'Text': 'What is your name?',
+      'Validation': (input) => /^[A-Za-z]+$/.test(input.trim()),
+      'Save': (input) => {
+        monogatari.playerData.set('name', input.trim());
+        return true;
+      },
+      'Revert': () => {},
+      'Warning': 'Your name must contain only letters!',
+    },
+  },
+  {
+    'Function': {
+      'Apply': () => {
+        monogatari.dialog.next(); // move past the question
+      },
+      'Revert': () => {},
+    },
+  },
+  'jump DialogLoop',
+],
+```
+
+The current example: the spirit's "Who are you?" line leads to the name
+input, which accepts letters only and stores the name in the player profile.
+
 Example — a choice that talks to the demo entity `voice` and returns to
 `AfterTalk` when the player exits:
 

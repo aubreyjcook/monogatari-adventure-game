@@ -867,6 +867,40 @@ const unlockRevealedTopics = () => {
   });
 };
 
+// The input prompt that the current line set (main lines or the open topic's
+// lines) carries, if any: { index, label }.
+const currentInputLine = () => {
+  if (!dialogState) {
+    return undefined;
+  }
+
+  const entity = dialogEntities[dialogState.id];
+
+  if (dialogState.topic) {
+    const topic = entity.topics ? entity.topics[dialogState.topic] : undefined;
+    return topic ? topic.inputLine : undefined;
+  }
+
+  return entity.inputLine;
+};
+
+// Rewires the Talk option: when the current line asks the player something
+// (the line set's inputLine), Talk leads to that story label instead of the
+// next line.
+const rewireTalkForInput = () => {
+  if (!dialogState) {
+    return;
+  }
+
+  const input = currentInputLine();
+
+  if (input && dialogState.line === input.index) {
+    dialogChoices.Choice.Talk.Do = `jump ${input.label}`;
+  } else {
+    dialogChoices.Choice.Talk.Do = 'jump DialogNext';
+  }
+};
+
 // The dialog system API. It drives the shared dialogChoices statement in
 // js/script.js: the menu's prompt and its Exit jump are filled in when a
 // conversation begins.
@@ -895,6 +929,7 @@ monogatari.dialog = {
     dialogChoices.Choice.Exit.Do = `jump ${returnLabel}`;
 
     unlockRevealedTopics();
+    rewireTalkForInput();
   },
 
   // Whether a conversation is open.
@@ -922,6 +957,7 @@ monogatari.dialog = {
     dialogChoices.Choice.Dialog = `centered ${escapeHtml(entity.name)}: ${escapeHtml(lines[dialogState.line])}`;
 
     unlockRevealedTopics();
+    rewireTalkForInput();
   },
 
   // Ends the conversation. Topics marked unlockOnExit unlock here, so the
@@ -975,6 +1011,7 @@ monogatari.dialog = {
     dialogState.topic = topicId;
     dialogState.line = 0;
     dialogChoices.Choice.Dialog = `centered ${escapeHtml(entity.name)}: ${escapeHtml(topic.lines[0])}`;
+    rewireTalkForInput();
   },
 
   // Locks every topic again: a new game starts fresh.
@@ -1006,8 +1043,11 @@ monogatari.dialog.register('spirit', {
       lines: [
         'You do not know the void',
         'Who are you?',
+        'The room is small, but names hold well here.',
       ],
       unlockOnLine: 1,
+      // The question line: pressing Talk there leads to the name input.
+      inputLine: { index: 1, label: 'AskName' },
     },
   },
 });

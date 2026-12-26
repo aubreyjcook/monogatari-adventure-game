@@ -357,4 +357,31 @@ monogatari.script({
     },
     'jump DialogLoop',
   ],
+
+  // The name prompt, reached when the spirit asks who the player is. The
+  // input accepts letters only and stores the name in the player profile.
+  'AskName': [
+    {
+      'Input': {
+        'Text': 'What is your name?',
+        'Validation': (input) => /^[A-Za-z]+$/.test(input.trim()),
+        'Save': (input) => {
+          monogatari.playerData.set('name', input.trim());
+          return true;
+        },
+        'Revert': () => {},
+        'Warning': 'Your name must contain only letters!',
+      },
+    },
+    {
+      'Function': {
+        'Apply': () => {
+          // Move past the question and back into the conversation.
+          monogatari.dialog.next();
+        },
+        'Revert': () => {},
+      },
+    },
+    'jump DialogLoop',
+  ],
 });
