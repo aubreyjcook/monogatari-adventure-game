@@ -309,11 +309,19 @@ monogatari.dialog.register('spirit', {
         'The void is what the room floats in.',
         'It takes what the room lets go.',
       ],
-      unlockOnExit: true, // unlocks when the conversation ends
+      unlockOnLine: 0, // unlock as soon as this line of the conversation shows
     },
   },
 });
 ```
+
+Two unlock triggers are supported:
+
+- `unlockOnLine: n` — unlocks the moment line `n` of the conversation is
+  shown, so the topic appears **in the current conversation menu** (no need
+  to exit and talk again).
+- `unlockOnExit: true` — unlocks when the conversation ends, so it appears
+  the next time the player talks to the entity.
 
 Then a matching option is declared once in `dialogChoices`
 (`js/script.js`), gated by `canAsk`:
@@ -334,7 +342,8 @@ Then a matching option is declared once in `dialogChoices`
 API: `unlockTopic(entityId, topicId)` (unlock at any story event),
 `canAsk(topicId)` (condition for the option), `askTopic(topicId)` (switch the
 conversation to the topic's lines). The current example: the spirit's first
-talk mentions the void and unlocks "The void?" for every later talk.
+line mentions the void, and "The void?" appears in that same conversation's
+menu immediately.
 
 Example — a choice that talks to the demo entity `voice` and returns to
 `AfterTalk` when the player exits:

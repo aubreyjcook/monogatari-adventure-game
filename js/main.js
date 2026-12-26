@@ -846,12 +846,33 @@ const writeDialogProgress = (progress) => {
   monogatari.storage({ [DIALOG_KEY]: progress });
 };
 
+// Unlocks the topics the current line reveals: a topic with unlockOnLine set
+// unlocks as soon as that line of the conversation is shown, so it appears in
+// the very same conversation menu.
+const unlockRevealedTopics = () => {
+  if (!dialogState || dialogState.topic !== null) {
+    return;
+  }
+
+  const entity = dialogEntities[dialogState.id];
+
+  if (!entity || !entity.topics) {
+    return;
+  }
+
+  Object.entries(entity.topics).forEach(([topicId, topic]) => {
+    if (typeof topic.unlockOnLine === 'number' && dialogState.line >= topic.unlockOnLine) {
+      monogatari.dialog.unlockTopic(dialogState.id, topicId);
+    }
+  });
+};
+
 // The dialog system API. It drives the shared dialogChoices statement in
 // js/script.js: the menu's prompt and its Exit jump are filled in when a
 // conversation begins.
 monogatari.dialog = {
   // Registers a talkable entity:
-  // { name, lines: [...], topics: { id: { lines: [...], unlockOnExit: true } } }.
+  // { name, lines: [...], topics: { id: { lines: [...], unlockOnLine: 0 | unlockOnExit: true } } }.
   register: (id, entity) => {
     dialogEntities[id] = entity;
   },
@@ -872,6 +893,8 @@ monogatari.dialog = {
     // to this conversation's own return label.
     dialogChoices.Choice.Dialog = `centered ${escapeHtml(entity.name)}: ${escapeHtml(entity.lines[0])}`;
     dialogChoices.Choice.Exit.Do = `jump ${returnLabel}`;
+
+    unlockRevealedTopics();
   },
 
   // Whether a conversation is open.
@@ -897,6 +920,8 @@ monogatari.dialog = {
     const lines = monogatari.dialog.currentLines();
     dialogState.line = Math.min(dialogState.line + 1, lines.length - 1);
     dialogChoices.Choice.Dialog = `centered ${escapeHtml(entity.name)}: ${escapeHtml(lines[dialogState.line])}`;
+
+    unlockRevealedTopics();
   },
 
   // Ends the conversation. Topics marked unlockOnExit unlock here, so the
@@ -968,21 +993,21 @@ monogatari.dialog.register('voice', {
   ],
 });
 
-// The spirit that arrives after the light spell is cast. Its first talk
-// mentions the void, which unlocks the 'void' topic for later talks.
+// The spirit that arrives after the light spell is cast. Its first line
+// mentions the void, which unlocks the 'void' topic right in that same
+// conversation.
 monogatari.dialog.register('spirit', {
   name: 'Spirit',
   lines: [
-    'This place is the void.',
+    'Things here are only shadows',    'This place is the void.',
   ],
   topics: {
     void: {
       lines: [
-        'The void is what the room floats in.',
-        'It takes what the room lets go.',
-        'Do not listen to it for long.',
+        'You do not know the void',
+        'Who are you?',
       ],
-      unlockOnExit: true,
+      unlockOnLine: 1,
     },
   },
 });
